@@ -51,6 +51,15 @@ export default function InvoiceForm({
   };
 
   const [previousBill, setPreviousBill] = useState(() => computePreviousBill(lastInvoice));
+  const [teamEmployees, setTeamEmployees] = useState([]);
+
+  useEffect(() => {
+    api.getTeamEmployees()
+      .then((res) => {
+        if (res?.success && Array.isArray(res.employees)) setTeamEmployees(res.employees);
+      })
+      .catch(() => {});
+  }, []);
 
   // Form State
   const [formData, setFormData] = useState(() => {
@@ -639,6 +648,30 @@ export default function InvoiceForm({
                 placeholder="e.g. B12 (or Unit - B12, 2th Floor)"
                 className="form-input"
               />
+            </div>
+
+            {/* Team / Sales Member (from Team Management System) */}
+            <div className="form-group">
+              <label className="form-label">Team / Sales Member (Optional)</label>
+              <select
+                value={formData.teamEmployeeId || ''}
+                onChange={(e) => {
+                  const chosen = teamEmployees.find((emp) => emp.employeeId === e.target.value);
+                  setFormData({
+                    ...formData,
+                    teamEmployeeId: chosen ? chosen.employeeId : '',
+                    teamEmployeeName: chosen ? chosen.name : '',
+                  });
+                }}
+                className="form-input"
+              >
+                <option value="">-- Unassigned --</option>
+                {teamEmployees.map((emp) => (
+                  <option key={emp._id} value={emp.employeeId}>
+                    {emp.name} ({emp.employeeId}{emp.divisionName ? ` · ${emp.divisionName}` : ''})
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* Consideration Value (CV) */}

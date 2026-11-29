@@ -1,0 +1,4 @@
+const jwt=require('jsonwebtoken');const {User}=require('./models');
+async function requireAuth(req,res,next){try{const h=req.headers.authorization||'';const token=h.startsWith('Bearer ')?h.slice(7):null;if(!token)return res.status(401).json({success:false,message:'Authentication required'});const p=jwt.verify(token,process.env.JWT_SECRET);const u=await User.findById(p.sub).populate('branch').select('-passwordHash');if(!u||!u.isActive)return res.status(401).json({success:false,message:'Authentication required'});req.user=u;next();}catch(e){return res.status(401).json({success:false,message:'Invalid or expired session'});}}
+const allow=(...roles)=>(req,res,next)=>roles.includes(req.user.role)?next():res.status(403).json({success:false,message:'Access denied'});
+module.exports={requireAuth,allow};

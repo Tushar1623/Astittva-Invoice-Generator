@@ -139,6 +139,17 @@ const InvoiceSchema = new mongoose.Schema({
     type: String,
     default: 'account_1'
   },
+  teamEmployeeId: {
+    type: String,
+    default: '',
+    trim: true,
+    index: true
+  },
+  teamEmployeeName: {
+    type: String,
+    default: '',
+    trim: true
+  },
   status: {
     type: String,
     enum: ['active', 'finalized', 'draft', 'pending_verification', 'verified', 'cancelled', 'amended', 'trash'],

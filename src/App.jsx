@@ -8,6 +8,7 @@ import SettingsModal from './components/SettingsModal';
 import ImportReceiptsModal from './components/ImportReceiptsModal';
 import TrashModal from './components/TrashModal';
 import Login from './components/Login';
+import TeamManagement from './components/team/TeamManagement';
 import { api } from './services/api';
 import { getStoredCompanyDetails, saveCompanyDetails } from './data/companyDetails';
 import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
@@ -37,6 +38,10 @@ export default function App() {
     setCurrentUser(null);
     showToast('You have been signed out successfully.');
   };
+
+  // Active top-level module: 'invoicing' | 'team'
+  const [activeModule, setActiveModule] = useState('invoicing');
+  const [teamPage, setTeamPage] = useState('dashboard');
 
   // Navigation tabs: 'dashboard' | 'create' | 'preview' | 'history'
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -223,6 +228,8 @@ export default function App() {
   return (
     <div className="app-container">
       <Header 
+        activeModule={activeModule}
+        setActiveModule={setActiveModule}
         activeTab={activeTab} 
         setActiveTab={setActiveTab} 
         onOpenSettings={() => setIsSettingsOpen(true)}
@@ -232,56 +239,65 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <main className="main-content">
-        {activeTab === 'dashboard' && (
-          <Dashboard
-            invoices={invoices}
-            companyDetails={companyDetails}
-            onCreateNew={handleCreateNew}
-            onViewInvoice={handleViewInvoice}
-            onEditInvoice={handleEditInvoice}
-            onDuplicateInvoice={handleDuplicateInvoice}
-            onDeleteInvoice={handleTrashInvoice}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-            onOpenImport={() => setIsImportOpen(true)}
-          />
-        )}
+      {activeModule === 'team' ? (
+        <TeamManagement
+          token={localStorage.getItem('astittva_team_token') || localStorage.getItem('astittva_token')}
+          currentUser={currentUser}
+          page={teamPage}
+          onNavigate={(p) => setTeamPage(p)}
+        />
+      ) : (
+        <main className="main-content">
+          {activeTab === 'dashboard' && (
+            <Dashboard
+              invoices={invoices}
+              companyDetails={companyDetails}
+              onCreateNew={handleCreateNew}
+              onViewInvoice={handleViewInvoice}
+              onEditInvoice={handleEditInvoice}
+              onDuplicateInvoice={handleDuplicateInvoice}
+              onDeleteInvoice={handleTrashInvoice}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onOpenImport={() => setIsImportOpen(true)}
+            />
+          )}
 
-        {activeTab === 'create' && (
-          <InvoiceForm
-            key={selectedInvoice?._id || selectedInvoice?.id || 'new'}
-            initialInvoice={selectedInvoice}
-            companyDetails={companyDetails}
-            lastInvoice={invoices && invoices.length > 0 ? invoices[0] : null}
-            onSave={(inv) => handleSaveInvoice(inv, false)}
-            onSaveAndPreview={(inv) => handleSaveInvoice(inv, true)}
-            onCancel={() => {
-              setSelectedInvoice(null);
-              setActiveTab('dashboard');
-            }}
-          />
-        )}
+          {activeTab === 'create' && (
+            <InvoiceForm
+              key={selectedInvoice?._id || selectedInvoice?.id || 'new'}
+              initialInvoice={selectedInvoice}
+              companyDetails={companyDetails}
+              lastInvoice={invoices && invoices.length > 0 ? invoices[0] : null}
+              onSave={(inv) => handleSaveInvoice(inv, false)}
+              onSaveAndPreview={(inv) => handleSaveInvoice(inv, true)}
+              onCancel={() => {
+                setSelectedInvoice(null);
+                setActiveTab('dashboard');
+              }}
+            />
+          )}
 
-        {activeTab === 'preview' && (
-          <InvoicePreview
-            invoice={selectedInvoice || invoices[0]}
-            companyDetails={companyDetails}
-            onEdit={handleEditInvoice}
-            onBack={() => setActiveTab('dashboard')}
-          />
-        )}
+          {activeTab === 'preview' && (
+            <InvoicePreview
+              invoice={selectedInvoice || invoices[0]}
+              companyDetails={companyDetails}
+              onEdit={handleEditInvoice}
+              onBack={() => setActiveTab('dashboard')}
+            />
+          )}
 
-        {activeTab === 'history' && (
-          <InvoiceHistory
-            invoices={invoices}
-            onViewInvoice={handleViewInvoice}
-            onEditInvoice={handleEditInvoice}
-            onDuplicateInvoice={handleDuplicateInvoice}
-            onDeleteInvoice={handleTrashInvoice}
-            onImportBackup={(arr) => { setInvoices(arr); showToast(`Restored ${arr.length} records.`); }}
-          />
-        )}
-      </main>
+          {activeTab === 'history' && (
+            <InvoiceHistory
+              invoices={invoices}
+              onViewInvoice={handleViewInvoice}
+              onEditInvoice={handleEditInvoice}
+              onDuplicateInvoice={handleDuplicateInvoice}
+              onDeleteInvoice={handleTrashInvoice}
+              onImportBackup={(arr) => { setInvoices(arr); showToast(`Restored ${arr.length} records.`); }}
+            />
+          )}
+        </main>
+      )}
 
       {/* Settings Modal */}
       <SettingsModal

@@ -68,8 +68,8 @@ export const api = {
     return await res.json();
   },
 
-  async peekNextNumber(clientName = '', date = '') {
-    const query = new URLSearchParams({ clientName, date }).toString();
+  async peekNextNumber(clientName = '', date = '', customerName = '') {
+    const query = new URLSearchParams({ clientName, date, customerName }).toString();
     const res = await fetchWithTimeout(`${getBaseUrl()}/invoices/next-number?${query}`, {
       headers: getAuthHeaders()
     });
@@ -220,5 +220,14 @@ export const api = {
   logout() {
     localStorage.removeItem('astittva_token');
     localStorage.removeItem('astittva_user');
+  },
+
+  // Team Management Integration (read-only)
+  async getTeamEmployees() {
+    const res = await fetchWithTimeout(`${getBaseUrl()}/team/employees`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) return { success: false, employees: [] };
+    return await res.json();
   }
 };

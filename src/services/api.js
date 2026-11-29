@@ -220,5 +220,14 @@ export const api = {
   logout() {
     localStorage.removeItem('astittva_token');
     localStorage.removeItem('astittva_user');
+  },
+
+  // Team Management Integration (read-only)
+  async getTeamEmployees() {
+    const res = await fetchWithTimeout(`${getBaseUrl()}/team/employees`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) return { success: false, employees: [] };
+    return await res.json();
   }
 };

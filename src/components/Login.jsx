@@ -22,6 +22,22 @@ export default function Login({ onLoginSuccess }) {
     try {
       const res = await api.login(identifier.trim(), password);
       if (res.success && res.user) {
+        // Synchronously authenticate with Team Management API as well
+        try {
+          const teamLoginRes = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: identifier.trim(), password })
+          });
+          const teamLoginJson = await teamLoginRes.json();
+          if (teamLoginJson.success && teamLoginJson.data?.token) {
+            localStorage.setItem('astittva_team_token', teamLoginJson.data.token);
+            localStorage.setItem('astittva_team_user', JSON.stringify(teamLoginJson.data.user));
+          }
+        } catch (teamAuthErr) {
+          console.warn('Team management auth synchronization notice:', teamAuthErr.message);
+        }
+
         onLoginSuccess(res.user);
       } else {
         setError(res.error || 'Authentication failed. Please check credentials.');
