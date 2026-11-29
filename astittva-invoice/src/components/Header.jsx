@@ -11,7 +11,8 @@ import {
   LogOut,
   FileText,
   Users,
-  Award
+  Award,
+  TrendingUp
 } from 'lucide-react';
 
 export default function Header({ 
@@ -160,6 +161,14 @@ export default function Header({
                 >
                   <History size={17} />
                   <span>Records</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('commissions')}
+                  className={`nav-btn ${activeTab === 'commissions' ? 'active' : ''}`}
+                >
+                  <TrendingUp size={17} />
+                  <span>Commission &amp; CTC Charts</span>
                 </button>
               </nav>
 

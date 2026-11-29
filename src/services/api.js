@@ -270,5 +270,18 @@ export const api = {
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Incentive calculation failed');
     return json;
+  },
+
+  // Commission & CTC Analytics Aggregation
+  async getCommissions(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    const res = await fetchWithTimeout(`${getBaseUrl()}/incentives/commissions${query ? `?${query}` : ''}`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to fetch commissions');
+    }
+    return await res.json();
   }
 };

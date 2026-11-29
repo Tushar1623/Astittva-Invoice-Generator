@@ -12,9 +12,12 @@ import GmDashboardPage from '../../pages/team/GmDashboardPage';
 import HierarchyPage from '../../pages/team/HierarchyPage';
 import HistoryPage from '../../pages/team/HistoryPage';
 import IncentivePolicyView from '../incentives/IncentivePolicyView';
+import CommissionDashboard from '../incentives/CommissionDashboard';
 
 export const TEAM_NAV_ITEMS = [
   { id: 'dashboard', label: 'Overview' },
+  { id: 'commissions', label: '📊 Commission & CTC Analytics' },
+  { id: 'incentives', label: '🏆 Incentive Policy & Slabs' },
   { id: 'gm-dashboard', label: 'GM Dashboard' },
   { id: 'divisions', label: 'Divisions' },
   { id: 'directory', label: 'Employee Directory' },
@@ -22,7 +25,6 @@ export const TEAM_NAV_ITEMS = [
   { id: 'positions', label: 'Positions' },
   { id: 'hierarchy', label: 'Org Hierarchy' },
   { id: 'history', label: 'Audit History' },
-  { id: 'incentives', label: '🏆 Incentive Policy & Slabs' },
 ];
 
 export default function TeamManagement({
@@ -173,6 +175,10 @@ export default function TeamManagement({
 
           {activePage === 'incentives' && (
             <IncentivePolicyView />
+          )}
+
+          {activePage === 'commissions' && (
+            <CommissionDashboard />
           )}
         </div>
       </div>

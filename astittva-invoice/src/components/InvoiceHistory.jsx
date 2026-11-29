@@ -236,6 +236,23 @@ export default function InvoiceHistory({
                             {inv.projectName} {inv.flatNumber ? `• Unit ${inv.flatNumber}` : ''}
                           </div>
                         )}
+                        {inv.teamEmployeeName && (
+                          <div style={{ marginTop: '0.25rem' }}>
+                            <span style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              background: '#dcfce7',
+                              color: '#15803d',
+                              padding: '2px 7px',
+                              borderRadius: '6px'
+                            }}>
+                              👤 {inv.teamEmployeeName}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </td>
                     <td style={{ textAlign: 'right' }} className="font-mono">

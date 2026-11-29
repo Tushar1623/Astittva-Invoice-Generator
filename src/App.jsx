@@ -9,6 +9,7 @@ import ImportReceiptsModal from './components/ImportReceiptsModal';
 import TrashModal from './components/TrashModal';
 import Login from './components/Login';
 import TeamManagement from './components/team/TeamManagement';
+import CommissionDashboard from './components/incentives/CommissionDashboard';
 import { api } from './services/api';
 import { getStoredCompanyDetails, saveCompanyDetails } from './data/companyDetails';
 import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
@@ -296,6 +297,14 @@ export default function App() {
               onDuplicateInvoice={handleDuplicateInvoice}
               onDeleteInvoice={handleTrashInvoice}
               onImportBackup={(arr) => { setInvoices(arr); showToast(`Restored ${arr.length} records.`); }}
+            />
+          )}
+
+          {activeTab === 'commissions' && (
+            <CommissionDashboard
+              onCreateInvoice={handleCreateNew}
+              onNavigateToInvoice={(inv) => handleEditInvoice(inv)}
+              onShowToast={showToast}
             />
           )}
         </main>

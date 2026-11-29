@@ -290,6 +290,8 @@ async function createInvoice(req, res) {
       bankDetails: bankSnapshot,
       selectedBankAccountId: bankSnapshot.accountId,
       companySnapshot: data.companySnapshot || null,
+      teamEmployeeId: (data.teamEmployeeId || '').trim(),
+      teamEmployeeName: (data.teamEmployeeName || '').trim(),
       status: 'active',
       isImported: Boolean(data.isImported),
       importFileId: data.importFileId || null,
@@ -420,6 +422,8 @@ async function updateInvoice(req, res) {
       ...(data.itemDescription !== undefined && { itemDescription: data.itemDescription }),
       ...(data.hsnSac && { hsnSac: data.hsnSac }),
       ...(data.companySnapshot && { companySnapshot: data.companySnapshot }),
+      ...(data.teamEmployeeId !== undefined && { teamEmployeeId: (data.teamEmployeeId || '').trim() }),
+      ...(data.teamEmployeeName !== undefined && { teamEmployeeName: (data.teamEmployeeName || '').trim() }),
       ...(bankSnapshot && {
         bankDetails: bankSnapshot,
         selectedBankAccountId: bankSnapshot.accountId

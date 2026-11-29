@@ -226,4 +226,309 @@ router.post('/calculate', async (req, res, next) => {
   }
 });
 
+// 5. GET /api/incentives/commissions - Comprehensive Aggregation across Invoices & Team Employees
+router.get('/commissions', async (req, res, next) => {
+  try {
+    const { cycle = 'all', year = 2026 } = req.query;
+    const targetYear = parseInt(year, 10) || 2026;
+
+    // 1. Fetch current policy
+    let policy = await IncentivePolicy.findById('default_incentive_policy');
+    if (!policy) {
+      policy = new IncentivePolicy({ _id: 'default_incentive_policy' });
+    }
+
+    // 2. Fetch all active employees and divisions from Team Management DB
+    const { Employee, Division } = require('../team/models');
+    const [employees, divisions] = await Promise.all([
+      Employee.find({ status: { $in: ['ACTIVE', 'ON_LEAVE'] } })
+        .select('employeeId name designation division branch monthlySalary annualCTC reportingTo')
+        .sort({ employeeId: 1 })
+        .lean(),
+      Division.find({}).select('divisionName').lean()
+    ]);
+
+    const divMap = new Map(divisions.map(d => [String(d._id), d.divisionName]));
+
+    // 3. Query invoices from Invoices DB
+    const { getInvoicesCollection } = require('../config/db');
+    const invoicesCol = getInvoicesCollection();
+    const invoiceQuery = { status: { $ne: 'trash' } };
+
+    // Date filtering based on cycle
+    // Policy definitions:
+    // Cycle 1: 1st April to 30th September of targetYear
+    // Cycle 2: 1st October of targetYear to 31st March of targetYear + 1
+    if (cycle === 'Cycle 1') {
+      const start = `${targetYear}-04-01`;
+      const end = `${targetYear}-09-30`;
+      invoiceQuery.invoiceDate = { $gte: start, $lte: end };
+    } else if (cycle === 'Cycle 2') {
+      const start = `${targetYear}-10-01`;
+      const end = `${targetYear + 1}-03-31`;
+      invoiceQuery.invoiceDate = { $gte: start, $lte: end };
+    }
+
+    const allInvoices = await invoicesCol.find(invoiceQuery).sort({ invoiceDate: -1 }).toArray();
+
+    // 4. Map invoices to employees
+    const employeeInvoicesMap = new Map();
+    const unassignedInvoices = [];
+
+    for (const emp of employees) {
+      employeeInvoicesMap.set(emp.employeeId, []);
+    }
+
+    for (const inv of allInvoices) {
+      let matchedEmp = null;
+      if (inv.teamEmployeeId) {
+        matchedEmp = employees.find(e => e.employeeId === inv.teamEmployeeId || String(e._id) === inv.teamEmployeeId);
+      }
+      if (!matchedEmp && inv.teamEmployeeName) {
+        matchedEmp = employees.find(e => e.name && e.name.toLowerCase().trim() === inv.teamEmployeeName.toLowerCase().trim());
+      }
+
+      if (matchedEmp) {
+        if (!employeeInvoicesMap.has(matchedEmp.employeeId)) {
+          employeeInvoicesMap.set(matchedEmp.employeeId, []);
+        }
+        employeeInvoicesMap.get(matchedEmp.employeeId).push(inv);
+      } else {
+        unassignedInvoices.push({
+          _id: String(inv._id),
+          invoiceNumber: inv.invoiceNumber,
+          displayInvoiceNumber: inv.displayInvoiceNumber || inv.invoiceNumber,
+          invoiceDate: inv.invoiceDate,
+          clientName: inv.clientName || '',
+          projectName: inv.projectName || '',
+          taxableAmount: inv.financials?.taxableAmount || (inv.pricePerUnit * (inv.quantity || 1)) || 0,
+          cvAmount: Number(inv.cvAmount) || 0
+        });
+      }
+    }
+
+    // 5. Pre-calculate sales executives and managers data for override calculations
+    const empCalcMap = new Map();
+
+    for (const emp of employees) {
+      const empInvs = employeeInvoicesMap.get(emp.employeeId) || [];
+      const dealsCount = empInvs.length;
+      const totalRevenue = empInvs.reduce((sum, inv) => {
+        return sum + (Number(inv.financials?.taxableAmount) || (Number(inv.pricePerUnit) * (Number(inv.quantity) || 1)) || 0);
+      }, 0);
+      const totalCvAmount = empInvs.reduce((sum, inv) => sum + (Number(inv.cvAmount) || 0), 0);
+
+      const monthlySalary = Number(emp.monthlySalary) || 0;
+      const annualCTC = Number(emp.annualCTC) || (monthlySalary * 12);
+      const halfYearlyCtc = monthlySalary * 6;
+
+      empCalcMap.set(String(emp._id), {
+        emp,
+        invoices: empInvs,
+        dealsCount,
+        totalRevenue,
+        totalCvAmount,
+        monthlySalary,
+        annualCTC,
+        halfYearlyCtc
+      });
+    }
+
+    // 6. Calculate commission per employee
+    const employeeResults = [];
+
+    for (const emp of employees) {
+      const data = empCalcMap.get(String(emp._id));
+      const { dealsCount, totalRevenue, totalCvAmount, monthlySalary, annualCTC, halfYearlyCtc, invoices } = data;
+
+      let commission = 0;
+      let ctcMultiple = halfYearlyCtc > 0 ? Number((totalRevenue / halfYearlyCtc).toFixed(2)) : 0;
+      let slabBadge = '';
+      let slabBreakdown = [];
+      let formula = '';
+      let teamMetrics = null;
+
+      if (emp.designation === 'TELECALLER') {
+        let applicableSlab = policy.telecallerSlabs.find(s => dealsCount >= s.minDeals && (s.maxDeals === null || dealsCount <= s.maxDeals));
+        let ratePerDeal = 0;
+        if (applicableSlab) {
+          ratePerDeal = applicableSlab.ratePerDeal;
+          slabBadge = applicableSlab.label;
+        } else if (dealsCount > 15) {
+          ratePerDeal = 8000;
+          slabBadge = '>15 deals';
+        } else {
+          slabBadge = '0 deals';
+        }
+        commission = dealsCount * ratePerDeal;
+        formula = `${dealsCount} deals × ₹${ratePerDeal.toLocaleString('en-IN')} = ₹${commission.toLocaleString('en-IN')}`;
+      } else if (emp.designation === 'SALES_EXECUTIVE') {
+        const { totalIncentive, breakdown } = calculateMarginalSlabIncentive(
+          halfYearlyCtc,
+          totalRevenue,
+          policy.salesExecutiveSlabs
+        );
+        commission = totalIncentive;
+        slabBreakdown = breakdown;
+
+        // Current slab badge
+        if (ctcMultiple <= 3) slabBadge = 'Up to 3× CTC (5%)';
+        else if (ctcMultiple <= 6) slabBadge = '3×–6× CTC (10%)';
+        else if (ctcMultiple <= 9) slabBadge = '6×–9× CTC (12%)';
+        else if (ctcMultiple <= 15) slabBadge = '9×–15× CTC (15%)';
+        else slabBadge = 'Above 15× CTC (18%)';
+
+        formula = `Marginal CTC Slabs on ₹${totalRevenue.toLocaleString('en-IN')} (${ctcMultiple}× of ₹${halfYearlyCtc.toLocaleString('en-IN')}) = ₹${commission.toLocaleString('en-IN')}`;
+      } else if (['MANAGER', 'DEPUTY_MANAGER', 'SALES_MANAGER'].includes(emp.designation)) {
+        // 1. Own sales
+        const ownSales = calculateMarginalSlabIncentive(
+          halfYearlyCtc,
+          totalRevenue,
+          policy.salesExecutiveSlabs
+        );
+
+        // 2. Subordinates reporting to this manager (or in same division if reportingTo not explicitly set)
+        const reportingExecs = employees.filter(e => {
+          if (e._id.equals ? e._id.equals(emp._id) : String(e._id) === String(emp._id)) return false;
+          if (e.reportingTo && (e.reportingTo.equals ? e.reportingTo.equals(emp._id) : String(e.reportingTo) === String(emp._id))) return true;
+          if (e.designation === 'SALES_EXECUTIVE' && emp.division && (e.division?.equals ? e.division.equals(emp.division) : String(e.division) === String(emp.division))) return true;
+          return false;
+        });
+
+        const teamRevenue = reportingExecs.reduce((sum, e) => {
+          const eData = empCalcMap.get(String(e._id));
+          return sum + (eData ? eData.totalRevenue : 0);
+        }, 0);
+
+        const totalExecHalfYearlySalaries = reportingExecs.reduce((sum, e) => {
+          return sum + (Number(e.monthlySalary) || 0) * 6;
+        }, 0);
+
+        const multiplier = policy.managerPolicy?.teamSalaryDeductionMultiplier || 1;
+        const deductions = totalExecHalfYearlySalaries * multiplier;
+        const netTeamRevenue = Math.max(0, teamRevenue - deductions);
+        const teamRate = (policy.managerPolicy?.teamIncentiveRatePercent || 5) / 100;
+        const teamIncentive = Math.round(netTeamRevenue * teamRate);
+
+        commission = ownSales.totalIncentive + teamIncentive;
+        slabBreakdown = ownSales.breakdown;
+        slabBadge = `Own Sales + 5% Team Override`;
+
+        teamMetrics = {
+          reportingMembersCount: reportingExecs.length,
+          teamRevenue,
+          executiveSalariesDeducted: deductions,
+          netTeamRevenue,
+          teamIncentiveRatePercent: policy.managerPolicy?.teamIncentiveRatePercent || 5,
+          teamIncentive,
+          ownSalesIncentive: ownSales.totalIncentive
+        };
+
+        formula = `Own (₹${ownSales.totalIncentive.toLocaleString('en-IN')}) + Team (5% × max(0, ₹${teamRevenue.toLocaleString('en-IN')} − ₹${deductions.toLocaleString('en-IN')}) = ₹${teamIncentive.toLocaleString('en-IN')})`;
+      } else if (emp.designation === 'GENERAL_MANAGER') {
+        // Find division team (or all sales team under oversight)
+        const divisionTeam = employees.filter(e => {
+          if (e.designation === 'GENERAL_MANAGER') return false;
+          if (emp.division && (e.division?.equals ? e.division.equals(emp.division) : String(e.division) === String(emp.division))) return true;
+          return true; // if GM oversees all
+        });
+
+        const divisionRevenue = divisionTeam.reduce((sum, e) => {
+          const eData = empCalcMap.get(String(e._id));
+          return sum + (eData ? eData.totalRevenue : 0);
+        }, 0);
+
+        const totalTeamSalaries = divisionTeam.reduce((sum, e) => {
+          return sum + (Number(e.monthlySalary) || 0) * 6;
+        }, 0);
+
+        const multiplier = policy.gmPolicy?.gmSalaryDeductionMultiplier || 2;
+        const deductions = totalTeamSalaries * multiplier;
+        const netRevenue = Math.max(0, divisionRevenue - deductions);
+        const gmRate = (policy.gmPolicy?.gmIncentiveRatePercent || 3) / 100;
+        const gmIncentive = Math.round(netRevenue * gmRate);
+
+        commission = gmIncentive;
+        slabBadge = `3% Division Override (2× Salary Deduction)`;
+
+        teamMetrics = {
+          divisionTeamCount: divisionTeam.length,
+          divisionRevenue,
+          totalTeamSalaries,
+          deductionMultiplier: multiplier,
+          totalDeductions: deductions,
+          netRevenue,
+          gmIncentiveRatePercent: policy.gmPolicy?.gmIncentiveRatePercent || 3
+        };
+
+        formula = `3% × max(0, ₹${divisionRevenue.toLocaleString('en-IN')} − 2×₹${totalTeamSalaries.toLocaleString('en-IN')}) = ₹${gmIncentive.toLocaleString('en-IN')}`;
+      }
+
+      employeeResults.push({
+        _id: String(emp._id),
+        employeeId: emp.employeeId,
+        name: emp.name,
+        designation: emp.designation,
+        divisionName: emp.division ? divMap.get(String(emp.division)) || '' : '',
+        monthlySalary,
+        annualCTC,
+        halfYearlyCtc,
+        dealsCount,
+        totalRevenue,
+        totalCvAmount,
+        ctcMultiple,
+        slabBadge,
+        commission,
+        slabBreakdown,
+        formula,
+        teamMetrics,
+        invoices: invoices.map(i => ({
+          _id: String(i._id),
+          invoiceNumber: i.invoiceNumber,
+          displayInvoiceNumber: i.displayInvoiceNumber || i.invoiceNumber,
+          invoiceDate: i.invoiceDate,
+          clientName: i.clientName || '',
+          projectName: i.projectName || '',
+          flatNumber: i.flatNumber || '',
+          taxableAmount: i.financials?.taxableAmount || (i.pricePerUnit * (i.quantity || 1)) || 0,
+          cvAmount: Number(i.cvAmount) || 0
+        }))
+      });
+    }
+
+    // 7. Overall Summary
+    const totalCompanyRevenue = allInvoices.reduce((sum, inv) => {
+      return sum + (Number(inv.financials?.taxableAmount) || (Number(inv.pricePerUnit) * (Number(inv.quantity) || 1)) || 0);
+    }, 0);
+    const totalCompanyCv = allInvoices.reduce((sum, inv) => sum + (Number(inv.cvAmount) || 0), 0);
+    const totalCommissionsPayable = employeeResults.reduce((sum, e) => sum + e.commission, 0);
+
+    const sortedByCommission = [...employeeResults].sort((a, b) => b.commission - a.commission);
+    const topPerformer = sortedByCommission.length > 0 && sortedByCommission[0].commission > 0 ? {
+      name: sortedByCommission[0].name,
+      employeeId: sortedByCommission[0].employeeId,
+      designation: sortedByCommission[0].designation,
+      commission: sortedByCommission[0].commission,
+      totalRevenue: sortedByCommission[0].totalRevenue
+    } : null;
+
+    res.json({
+      success: true,
+      cycle,
+      year: targetYear,
+      summary: {
+        totalInvoices: allInvoices.length,
+        totalCompanyRevenue,
+        totalCompanyCv,
+        totalCommissionsPayable,
+        topPerformer
+      },
+      employees: employeeResults,
+      unassignedInvoices
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

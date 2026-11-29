@@ -106,7 +106,11 @@ export default function InvoiceForm({
 
       // Bank Account Selection (Default Account 1: AU Small Finance Bank)
       selectedBankAccountId: defaultAccount.id,
-      bankDetails: defaultAccount
+      bankDetails: defaultAccount,
+
+      // Team Management Attribution
+      teamEmployeeId: '',
+      teamEmployeeName: ''
     };
   });
 
@@ -117,6 +121,8 @@ export default function InvoiceForm({
       const initialBankId = initialInvoice.selectedBankAccountId || initialBankDetails.accountId || defaultAccount.id;
       setFormData({
         ...initialInvoice,
+        teamEmployeeId: initialInvoice.teamEmployeeId || '',
+        teamEmployeeName: initialInvoice.teamEmployeeName || '',
         selectedBankAccountId: initialBankId,
         bankDetails: initialBankDetails,
         isManualInvoiceNumber: true
@@ -651,12 +657,19 @@ export default function InvoiceForm({
             </div>
 
             {/* Team / Sales Member (from Team Management System) */}
-            <div className="form-group">
-              <label className="form-label">Team / Sales Member (Optional)</label>
+            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+              <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontWeight: 700, color: 'var(--slate-900)' }}>
+                  Team Member Attribution (Sales &amp; Incentive Policy)
+                </span>
+                <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 600 }}>
+                  Linked to CTC Commission &amp; Slabs
+                </span>
+              </label>
               <select
                 value={formData.teamEmployeeId || ''}
                 onChange={(e) => {
-                  const chosen = teamEmployees.find((emp) => emp.employeeId === e.target.value);
+                  const chosen = teamEmployees.find((emp) => emp.employeeId === e.target.value || emp._id === e.target.value);
                   setFormData({
                     ...formData,
                     teamEmployeeId: chosen ? chosen.employeeId : '',
@@ -664,14 +677,108 @@ export default function InvoiceForm({
                   });
                 }}
                 className="form-input"
+                style={{
+                  borderColor: formData.teamEmployeeId ? '#22c55e' : undefined,
+                  backgroundColor: formData.teamEmployeeId ? '#f0fdf4' : undefined,
+                  fontWeight: 600
+                }}
               >
-                <option value="">-- Unassigned --</option>
+                <option value="">-- Unassigned (No team member credited) --</option>
                 {teamEmployees.map((emp) => (
                   <option key={emp._id} value={emp.employeeId}>
-                    {emp.name} ({emp.employeeId}{emp.divisionName ? ` · ${emp.divisionName}` : ''})
+                    {emp.name} ({emp.employeeId} · {emp.designation?.replace('_', ' ')}{emp.divisionName ? ` · ${emp.divisionName}` : ''})
                   </option>
                 ))}
               </select>
+
+              {/* Dynamic Employee Attribution Card */}
+              {(() => {
+                const emp = teamEmployees.find(e => e.employeeId === formData.teamEmployeeId || e._id === formData.teamEmployeeId);
+                if (!emp) return null;
+                const monthly = Number(emp.monthlySalary || 0);
+                const halfCtc = Number(emp.halfYearlyCtc || (monthly * 6) || 0);
+                const invoiceBrokerage = Number(formData.pricePerUnit || 0) * Number(formData.quantity || 1);
+                const ctcPercent = halfCtc > 0 ? ((invoiceBrokerage / halfCtc) * 100).toFixed(1) : 0;
+                return (
+                  <div style={{
+                    marginTop: '0.65rem',
+                    background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
+                    border: '1.5px solid #22c55e',
+                    borderRadius: '10px',
+                    padding: '0.75rem 1rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '0.75rem'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{
+                        width: '38px',
+                        height: '38px',
+                        borderRadius: '50%',
+                        background: '#16a34a',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 800,
+                        fontSize: '0.9rem'
+                      }}>
+                        {emp.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 800, color: '#166534', fontSize: '0.92rem' }}>
+                            {emp.name}
+                          </span>
+                          <span style={{
+                            fontSize: '0.7rem',
+                            background: '#bbf7d0',
+                            color: '#14532d',
+                            padding: '2px 7px',
+                            borderRadius: '999px',
+                            fontWeight: 700
+                          }}>
+                            {emp.employeeId}
+                          </span>
+                          <span style={{
+                            fontSize: '0.7rem',
+                            background: '#dbeafe',
+                            color: '#1e40af',
+                            padding: '2px 7px',
+                            borderRadius: '999px',
+                            fontWeight: 700
+                          }}>
+                            {emp.designation?.replace('_', ' ')}
+                          </span>
+                          {emp.divisionName && (
+                            <span style={{
+                              fontSize: '0.7rem',
+                              background: '#fef3c7',
+                              color: '#92400e',
+                              padding: '2px 7px',
+                              borderRadius: '999px',
+                              fontWeight: 700
+                            }}>
+                              {emp.divisionName}
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.78rem', color: '#15803d', marginTop: '0.2rem' }}>
+                          Monthly Salary: ₹{monthly.toLocaleString('en-IN')} · Half-Yearly CTC: ₹{halfCtc.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right', fontSize: '0.78rem', color: '#166534' }}>
+                      <div style={{ fontWeight: 700 }}>✓ Credited to Employee's CTC Slabs</div>
+                      <div style={{ color: '#15803d', fontSize: '0.74rem' }}>
+                        Deal Brokerage: ₹{invoiceBrokerage.toLocaleString('en-IN')} {halfCtc > 0 ? `(${ctcPercent}% of Half-Yearly CTC)` : ''}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Consideration Value (CV) */}

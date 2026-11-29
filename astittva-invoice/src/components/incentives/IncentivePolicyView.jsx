@@ -20,6 +20,7 @@ import {
   Info
 } from 'lucide-react';
 import { api } from '../../services/api';
+import CommissionDashboard from './CommissionDashboard';
 
 const DEFAULT_POLICY = {
   companyName: 'ASTITTVA MARKETING PVT. LTD.',
@@ -314,6 +315,27 @@ export default function IncentivePolicyView({ onShowToast }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <button
             type="button"
+            onClick={() => setActiveTab('analytics')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              borderRadius: '8px',
+              border: activeTab === 'analytics' ? '1px solid #a855f7' : '1px solid #334155',
+              background: activeTab === 'analytics' ? '#6b21a8' : '#1e293b',
+              color: activeTab === 'analytics' ? '#f3e8ff' : '#cbd5e1',
+              fontWeight: 700,
+              fontSize: '0.86rem',
+              cursor: 'pointer'
+            }}
+          >
+            <TrendingUp size={16} />
+            <span>📊 Commission &amp; CTC Analytics</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('document')}
             style={{
               display: 'inline-flex',
@@ -400,6 +422,13 @@ export default function IncentivePolicyView({ onShowToast }) {
           )}
         </div>
       </div>
+
+      {/* ========================================================================================= */}
+      {/* TAB 0: COMMISSION ANALYTICS & CTC CHARTS (REAL-TIME ENGINE)                               */}
+      {/* ========================================================================================= */}
+      {activeTab === 'analytics' && (
+        <CommissionDashboard onShowToast={onShowToast} />
+      )}
 
       {/* ========================================================================================= */}
       {/* TAB 1: LIVE INCENTIVE CALCULATOR                                                          */}
