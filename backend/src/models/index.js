@@ -5,6 +5,7 @@ const CompanySettings = require('./CompanySettings');
 const Client = require('./Client');
 const AuditLog = require('./AuditLog');
 const User = require('./User');
+const teamModels = require('../team/models');
 
 module.exports = {
   Invoice,
@@ -13,5 +14,7 @@ module.exports = {
   CompanySettings,
   Client,
   AuditLog,
-  User
+  User,
+  team: teamModels,
+  ...teamModels
 };

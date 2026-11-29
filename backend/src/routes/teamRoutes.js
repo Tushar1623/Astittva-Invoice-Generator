@@ -1,33 +1,21 @@
 const express = require('express');
-const mongoose = require('mongoose');
+const { Employee, Division } = require('../team/models');
 
 const router = express.Router();
 
 /**
  * GET /api/team/employees
- * Read-only lookup of active employees from the Team Management System database
+ * Active employees lookup from the Team Management System
  * on the shared MongoDB Atlas cluster.
  */
 router.get('/employees', async (req, res, next) => {
   try {
-    if (mongoose.connection.readyState !== 1) {
-      return res.status(503).json({ success: false, error: 'Database not connected' });
-    }
-    const teamDbName = process.env.TEAM_DB_NAME || 'astittva_team_management';
-    const teamDb = mongoose.connection.client.db(teamDbName);
-
     const [employees, divisions] = await Promise.all([
-      teamDb
-        .collection('employees')
-        .find({ status: { $in: ['ACTIVE', 'ON_LEAVE'] } })
-        .project({ employeeId: 1, name: 1, designation: 1, division: 1, branch: 1 })
+      Employee.find({ status: { $in: ['ACTIVE', 'ON_LEAVE'] } })
+        .select('employeeId name designation division branch')
         .sort({ employeeId: 1 })
-        .toArray(),
-      teamDb
-        .collection('divisions')
-        .find({})
-        .project({ divisionName: 1 })
-        .toArray(),
+        .lean(),
+      Division.find({}).select('divisionName').lean(),
     ]);
 
     const divMap = new Map(divisions.map((d) => [String(d._id), d.divisionName]));
