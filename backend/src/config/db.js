@@ -93,6 +93,7 @@ async function initializeIndexes(db) {
       models.Counter.init(),
       models.InvoiceImport.init(),
       models.CompanySettings.init(),
+      models.IncentivePolicy.init(),
       models.Client.init(),
       models.AuditLog.init(),
       models.User.init()

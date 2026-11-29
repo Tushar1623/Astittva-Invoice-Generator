@@ -11,6 +11,7 @@ import DivisionsPage from '../../pages/team/DivisionsPage';
 import GmDashboardPage from '../../pages/team/GmDashboardPage';
 import HierarchyPage from '../../pages/team/HierarchyPage';
 import HistoryPage from '../../pages/team/HistoryPage';
+import IncentivePolicyView from '../incentives/IncentivePolicyView';
 
 export const TEAM_NAV_ITEMS = [
   { id: 'dashboard', label: 'Overview' },
@@ -21,6 +22,7 @@ export const TEAM_NAV_ITEMS = [
   { id: 'positions', label: 'Positions' },
   { id: 'hierarchy', label: 'Org Hierarchy' },
   { id: 'history', label: 'Audit History' },
+  { id: 'incentives', label: '🏆 Incentive Policy & Slabs' },
 ];
 
 export default function TeamManagement({
@@ -167,6 +169,10 @@ export default function TeamManagement({
               userRole={userRole}
               onOpenEmployee={handleOpenEmployee}
             />
+          )}
+
+          {activePage === 'incentives' && (
+            <IncentivePolicyView />
           )}
         </div>
       </div>

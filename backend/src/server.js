@@ -26,6 +26,7 @@ const importRoutes = require('./routes/importRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const teamLookupRoutes = require('./routes/teamRoutes');
 const teamManagementRoutes = require('./team');
+const incentiveRoutes = require('./routes/incentiveRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -61,6 +62,8 @@ app.use('/api/invoices', invoiceRoutes);
 app.use('/api/imports', importRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/team', teamLookupRoutes);
+app.use('/api/incentives', incentiveRoutes);
+app.use('/api/v1/incentives', incentiveRoutes);
 
 // Error Handling Middleware
 app.use((err, req, res, next) => {

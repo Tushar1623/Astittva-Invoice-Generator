@@ -229,5 +229,46 @@ export const api = {
     });
     if (!res.ok) return { success: false, employees: [] };
     return await res.json();
+  },
+
+  // Sales & Marketing Incentive Policy & Calculation
+  async getIncentivePolicy() {
+    const res = await fetchWithTimeout(`${getBaseUrl()}/incentives/policy`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error((await res.json()).error || 'Failed to fetch incentive policy');
+    return await res.json();
+  },
+
+  async updateIncentivePolicy(policyData) {
+    const res = await fetchWithTimeout(`${getBaseUrl()}/incentives/policy`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(policyData)
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to update incentive policy');
+    return json;
+  },
+
+  async resetIncentivePolicy() {
+    const res = await fetchWithTimeout(`${getBaseUrl()}/incentives/policy/reset`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to reset incentive policy');
+    return json;
+  },
+
+  async calculateIncentive(calcParams) {
+    const res = await fetchWithTimeout(`${getBaseUrl()}/incentives/calculate`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(calcParams)
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Incentive calculation failed');
+    return json;
   }
 };

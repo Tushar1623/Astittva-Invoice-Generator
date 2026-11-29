@@ -230,6 +230,8 @@ export default function App() {
       <Header 
         activeModule={activeModule}
         setActiveModule={setActiveModule}
+        currentTeamSubPage={teamPage}
+        onSelectTeamSubPage={(p) => setTeamPage(p)}
         activeTab={activeTab} 
         setActiveTab={setActiveTab} 
         onOpenSettings={() => setIsSettingsOpen(true)}

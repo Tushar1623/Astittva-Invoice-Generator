@@ -10,12 +10,15 @@ import {
   User,
   LogOut,
   FileText,
-  Users
+  Users,
+  Award
 } from 'lucide-react';
 
 export default function Header({ 
   activeModule = 'invoicing',
   setActiveModule,
+  currentTeamSubPage = 'dashboard',
+  onSelectTeamSubPage = null,
   activeTab, 
   setActiveTab, 
   onOpenSettings, 
@@ -95,13 +98,38 @@ export default function Header({
               fontWeight: 700,
               cursor: 'pointer',
               transition: 'all 0.18s ease',
-              background: activeModule === 'team' ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)' : 'transparent',
-              color: activeModule === 'team' ? '#ffffff' : '#94a3b8',
-              boxShadow: activeModule === 'team' ? '0 2px 8px rgba(59, 130, 246, 0.35)' : 'none'
+              background: (activeModule === 'team' && currentTeamSubPage !== 'incentives') ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)' : 'transparent',
+              color: (activeModule === 'team' && currentTeamSubPage !== 'incentives') ? '#ffffff' : '#94a3b8',
+              boxShadow: (activeModule === 'team' && currentTeamSubPage !== 'incentives') ? '0 2px 8px rgba(59, 130, 246, 0.35)' : 'none'
             }}
           >
             <Users size={15} />
             <span>Team Management</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveModule('team');
+              if (onSelectTeamSubPage) onSelectTeamSubPage('incentives');
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 13px',
+              borderRadius: '7px',
+              border: 'none',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              transition: 'all 0.18s ease',
+              background: (activeModule === 'team' && currentTeamSubPage === 'incentives') ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'transparent',
+              color: (activeModule === 'team' && currentTeamSubPage === 'incentives') ? '#ffffff' : '#94a3b8',
+              boxShadow: (activeModule === 'team' && currentTeamSubPage === 'incentives') ? '0 2px 8px rgba(16, 185, 129, 0.35)' : 'none'
+            }}
+          >
+            <Award size={15} />
+            <span>Incentive Policy &amp; Slabs</span>
           </button>
         </div>
 
