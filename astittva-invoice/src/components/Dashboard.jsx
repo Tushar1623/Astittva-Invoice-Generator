@@ -313,10 +313,19 @@ export default function Dashboard({
         {filteredInvoices.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--slate-500)' }}>
             <FileText size={36} style={{ margin: '0 auto 0.75rem', opacity: 0.35 }} />
-            <h4 style={{ fontWeight: 700, color: 'var(--slate-800)', fontSize: '0.95rem' }}>No Invoices Match Current Filter</h4>
-            <p style={{ fontSize: '0.8rem', marginTop: '0.2rem' }}>
-              {searchTerm || selectedMonth || selectedYear ? 'Try clearing your search or month/year filters.' : 'Issue your first invoice to get started.'}
+            <h4 style={{ fontWeight: 700, color: 'var(--slate-800)', fontSize: '1rem' }}>No Invoices Match Current Filter</h4>
+            <p style={{ fontSize: '0.84rem', marginTop: '0.25rem' }}>
+              {searchTerm || selectedMonth || selectedYear ? 'Try clearing your search query or month/year filters.' : 'Issue your first invoice to get started.'}
             </p>
+            {(searchTerm || selectedMonth || selectedYear) && (
+              <button
+                onClick={() => { setSearchTerm(''); setSelectedMonth(''); setSelectedYear(''); }}
+                className="btn btn-secondary"
+                style={{ marginTop: '1rem', fontSize: '0.84rem', padding: '0.45rem 1rem', fontWeight: 700 }}
+              >
+                Clear All Filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="table-responsive">
@@ -424,42 +433,40 @@ export default function Dashboard({
                       )}
                     </td>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
-                        <button
-                          onClick={() => onViewInvoice(inv)}
-                          className="btn-icon-only"
-                          title="Preview & Print Invoice"
-                          style={{ padding: '0.5rem' }}
-                        >
-                          <Eye size={17} color="var(--slate-700)" />
-                        </button>
+                      <div style={{ display: 'flex', justifyContent: 'center' }}>
+                        <div className="action-buttons-group">
+                          <button
+                            onClick={() => onViewInvoice(inv)}
+                            className="action-btn view"
+                            title="Preview & Print A4 Invoice"
+                          >
+                            <Eye size={15} />
+                          </button>
 
-                        <button
-                          onClick={() => onEditInvoice(inv)}
-                          className="btn-icon-only"
-                          title="Edit Invoice"
-                          style={{ padding: '0.5rem' }}
-                        >
-                          <Edit3 size={17} color="var(--slate-700)" />
-                        </button>
+                          <button
+                            onClick={() => onEditInvoice(inv)}
+                            className="action-btn edit"
+                            title="Edit Invoice Details"
+                          >
+                            <Edit3 size={15} />
+                          </button>
 
-                        <button
-                          onClick={() => onDuplicateInvoice(inv)}
-                          className="btn-icon-only"
-                          title="Duplicate as New Invoice"
-                          style={{ padding: '0.5rem' }}
-                        >
-                          <Copy size={17} color="var(--slate-700)" />
-                        </button>
+                          <button
+                            onClick={() => onDuplicateInvoice(inv)}
+                            className="action-btn duplicate"
+                            title="Clone / Duplicate as New Invoice"
+                          >
+                            <Copy size={15} />
+                          </button>
 
-                        <button
-                          onClick={() => onDeleteInvoice(inv._id || inv.id || inv)}
-                          className="btn-icon-only"
-                          title="Move to Trash"
-                          style={{ padding: '0.5rem' }}
-                        >
-                          <Trash2 size={17} color="var(--danger)" />
-                        </button>
+                          <button
+                            onClick={() => onDeleteInvoice(inv._id || inv.id || inv)}
+                            className="action-btn delete"
+                            title="Move to Trash"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
                       </div>
                     </td>
                   </tr>

@@ -53,34 +53,12 @@ export default function Header({
         </div>
 
         {/* Center: Module Switcher (Invoice Engine vs Team Management) */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          background: 'rgba(15, 23, 42, 0.65)',
-          padding: '3px',
-          borderRadius: '10px',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          gap: '3px',
-          margin: '0 0.5rem'
-        }}>
+        <div className="segmented-control">
           <button
             type="button"
             onClick={() => setActiveModule('invoicing')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 13px',
-              borderRadius: '7px',
-              border: 'none',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              transition: 'all 0.18s ease',
-              background: activeModule === 'invoicing' ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'transparent',
-              color: activeModule === 'invoicing' ? '#0f172a' : '#94a3b8',
-              boxShadow: activeModule === 'invoicing' ? '0 2px 8px rgba(245, 158, 11, 0.35)' : 'none'
-            }}
+            className={`segmented-control-btn ${activeModule === 'invoicing' ? 'active-invoice' : ''}`}
+            title="Tax Invoice Generation & Billing Engine"
           >
             <FileText size={15} />
             <span>Tax Invoices</span>
@@ -88,21 +66,8 @@ export default function Header({
           <button
             type="button"
             onClick={() => setActiveModule('team')}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 13px',
-              borderRadius: '7px',
-              border: 'none',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              transition: 'all 0.18s ease',
-              background: (activeModule === 'team' && currentTeamSubPage !== 'incentives') ? 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)' : 'transparent',
-              color: (activeModule === 'team' && currentTeamSubPage !== 'incentives') ? '#ffffff' : '#94a3b8',
-              boxShadow: (activeModule === 'team' && currentTeamSubPage !== 'incentives') ? '0 2px 8px rgba(59, 130, 246, 0.35)' : 'none'
-            }}
+            className={`segmented-control-btn ${(activeModule === 'team' && currentTeamSubPage !== 'incentives') ? 'active-team' : ''}`}
+            title="Team & Hierarchy Management"
           >
             <Users size={15} />
             <span>Team Management</span>
@@ -113,21 +78,8 @@ export default function Header({
               setActiveModule('team');
               if (onSelectTeamSubPage) onSelectTeamSubPage('incentives');
             }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 13px',
-              borderRadius: '7px',
-              border: 'none',
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              transition: 'all 0.18s ease',
-              background: (activeModule === 'team' && currentTeamSubPage === 'incentives') ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : 'transparent',
-              color: (activeModule === 'team' && currentTeamSubPage === 'incentives') ? '#ffffff' : '#94a3b8',
-              boxShadow: (activeModule === 'team' && currentTeamSubPage === 'incentives') ? '0 2px 8px rgba(16, 185, 129, 0.35)' : 'none'
-            }}
+            className={`segmented-control-btn ${(activeModule === 'team' && currentTeamSubPage === 'incentives') ? 'active-incentive' : ''}`}
+            title="Incentive Policy & Slabs"
           >
             <Award size={15} />
             <span>Incentive Policy &amp; Slabs</span>
@@ -135,7 +87,7 @@ export default function Header({
         </div>
 
         {/* Navigation Tabs & Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
           {activeModule === 'invoicing' && (
             <>
               <nav className="header-nav">
@@ -143,7 +95,7 @@ export default function Header({
                   onClick={() => setActiveTab('dashboard')}
                   className={`nav-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
                 >
-                  <LayoutDashboard size={17} />
+                  <LayoutDashboard size={16} />
                   <span>Dashboard</span>
                 </button>
 
@@ -151,7 +103,7 @@ export default function Header({
                   onClick={() => setActiveTab('create')}
                   className={`nav-btn ${activeTab === 'create' ? 'active' : ''}`}
                 >
-                  <PlusCircle size={17} />
+                  <PlusCircle size={16} />
                   <span>Create Invoice</span>
                 </button>
 
@@ -159,7 +111,7 @@ export default function Header({
                   onClick={() => setActiveTab('history')}
                   className={`nav-btn ${activeTab === 'history' ? 'active' : ''}`}
                 >
-                  <History size={17} />
+                  <History size={16} />
                   <span>Records</span>
                 </button>
 
@@ -167,8 +119,8 @@ export default function Header({
                   onClick={() => setActiveTab('commissions')}
                   className={`nav-btn ${activeTab === 'commissions' ? 'active' : ''}`}
                 >
-                  <TrendingUp size={17} />
-                  <span>Commission &amp; CTC Charts</span>
+                  <TrendingUp size={16} />
+                  <span>Commission &amp; CTC</span>
                 </button>
               </nav>
 
@@ -176,56 +128,58 @@ export default function Header({
               <button
                 onClick={onOpenImport}
                 className="btn btn-secondary"
-                style={{ padding: '0.55rem 1.05rem', fontSize: '0.88rem', fontWeight: 700 }}
+                style={{ padding: '0.45rem 0.85rem', fontSize: '0.84rem', fontWeight: 700 }}
                 title="Import Historical Receipt PDFs and Images"
               >
-                <UploadCloud size={17} color="var(--gold-600)" />
-                <span>Import Receipts</span>
+                <UploadCloud size={16} color="var(--gold-600)" />
+                <span>Import</span>
               </button>
 
               {/* Trash Button */}
               <button
                 onClick={onOpenTrash}
                 className="header-settings-btn"
-                style={{ width: '40px', height: '40px' }}
                 title="Manage Trash & Soft-deleted Invoices"
                 aria-label="Trash"
               >
-                <Trash2 size={18} />
+                <Trash2 size={16} />
               </button>
 
               {/* Company & Bank Settings */}
               <button
                 onClick={onOpenSettings}
                 className="header-settings-btn"
-                style={{ width: '40px', height: '40px' }}
                 title="Configure Company, Bank & Tax Settings"
                 aria-label="Settings"
               >
-                <SettingsIcon size={18} />
+                <SettingsIcon size={16} />
               </button>
             </>
           )}
 
           {/* User Profile Pill & Logout */}
           {currentUser && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.35rem 0.65rem 0.35rem 0.75rem',
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              borderRadius: '8px',
-              marginLeft: '0.25rem'
-            }}>
+            <div className="user-profile-badge">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <User size={15} color="#f59e0b" />
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f8fafc' }}>
+                <div style={{
+                  width: '26px',
+                  height: '26px',
+                  borderRadius: '50%',
+                  background: '#fef3c7',
+                  color: '#b45309',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 800,
+                  fontSize: '0.75rem'
+                }}>
+                  {currentUser.name ? currentUser.name[0].toUpperCase() : 'A'}
+                </div>
+                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
                   {currentUser.name || 'Admin'}
                 </span>
                 <span className="badge badge-gold" style={{ fontSize: '0.62rem', padding: '0.1rem 0.4rem' }}>
-                  {currentUser.role || 'admin'}
+                  {currentUser.role || 'ADMIN'}
                 </span>
               </div>
 
@@ -241,9 +195,9 @@ export default function Header({
                     display: 'flex',
                     alignItems: 'center',
                     padding: '0.2rem',
-                    marginLeft: '0.25rem',
+                    marginLeft: '0.15rem',
                     borderRadius: '4px',
-                    transition: 'color 0.2s'
+                    transition: 'color 0.15s ease'
                   }}
                   onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
                   onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}

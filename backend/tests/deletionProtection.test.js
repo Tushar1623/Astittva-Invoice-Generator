@@ -1,7 +1,7 @@
 const http = require('http');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
-const { connectToDatabase, getInvoicesCollection } = require('../src/config/db');
+const { connectToDatabase, getInvoicesCollection, getCountersCollection } = require('../src/config/db');
 
 function request(options, data) {
   return new Promise((resolve, reject) => {
@@ -20,9 +20,11 @@ async function testDeletionProtection() {
   console.log('--- TESTING TWO-RECORD RETENTION DELETION PROTECTION ---');
   await connectToDatabase();
   const invoices = getInvoicesCollection();
+  const counters = getCountersCollection();
 
-  // Snapshot current invoices to restore later
+  // Snapshot current invoices and counters to restore later
   const originalInvoices = await invoices.find().toArray();
+  const originalCounter = await counters.findOne({ _id: '2026-11' });
   console.log(`Initial records count in DB: ${originalInvoices.length}`);
 
   // Create a temporary test invoice so we have > 2
@@ -81,6 +83,9 @@ async function testDeletionProtection() {
   // Restore temporarily removed records back to DB
   for (const inv of temporarilyRemoved) {
     await invoices.insertOne(inv);
+  }
+  if (originalCounter) {
+    await counters.replaceOne({ _id: '2026-11' }, originalCounter);
   }
   const restoredCount = await invoices.countDocuments();
   console.log(`Restored all records. Final count back to: ${restoredCount}`);

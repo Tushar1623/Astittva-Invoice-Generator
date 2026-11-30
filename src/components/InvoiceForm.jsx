@@ -419,9 +419,58 @@ export default function InvoiceForm({
         </div>
       </div>
 
+      {/* Sticky Section Quick Jump Navigation */}
+      <div className="form-sticky-nav">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--slate-500)', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: '0.2rem' }}>
+            Jump To:
+          </span>
+          <button
+            type="button"
+            onClick={() => document.getElementById('sec-invoice-supply')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="form-jump-pill"
+          >
+            <span>1. Supply &amp; Date</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('sec-customer-billto')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="form-jump-pill"
+          >
+            <span>2. Bill To Customer</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('sec-property-team')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="form-jump-pill"
+          >
+            <span>3. Property &amp; Team</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('sec-tax-pricing')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="form-jump-pill"
+          >
+            <span>4. Pricing &amp; GST</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('sec-bank-account')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="form-jump-pill"
+          >
+            <span>5. Bank Details</span>
+          </button>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <span style={{ fontSize: '0.82rem', color: 'var(--slate-600)' }}>
+            Invoice Total: <strong className="font-mono" style={{ color: 'var(--slate-900)', fontSize: '0.96rem' }}>₹ {formatINR(calculation.finalTotal)}</strong>
+          </span>
+        </div>
+      </div>
+
       <form onSubmit={handleSubmit}>
         {/* SECTION 1: INVOICE & SUPPLY DETAILS */}
-        <div className="card">
+        <div id="sec-invoice-supply" className="card">
           <div className="section-badge-header">
             <span className="section-number-pill">1</span>
             <span className="section-title-text">Invoice & Place of Supply</span>
@@ -515,7 +564,7 @@ export default function InvoiceForm({
         </div>
 
         {/* SECTION 2: CLIENT / DEVELOPER DETAILS (BILL TO) */}
-        <div className="card">
+        <div id="sec-customer-billto" className="card">
           <div className="section-badge-header">
             <span className="section-number-pill">2</span>
             <span className="section-title-text">Bill To (Customer / Developer)</span>
@@ -600,7 +649,7 @@ export default function InvoiceForm({
         </div>
 
         {/* SECTION 3: BROKERAGE & PROPERTY DETAILS */}
-        <div className="card">
+        <div id="sec-property-team" className="card">
           <div className="section-badge-header">
             <span className="section-number-pill">3</span>
             <span className="section-title-text">Brokerage & Property Details</span>
@@ -850,7 +899,7 @@ export default function InvoiceForm({
         </div>
 
         {/* SECTION 4: TAXABLE ITEM & GST CONFIGURATION */}
-        <div className="card">
+        <div id="sec-tax-pricing" className="card">
           <div className="section-badge-header">
             <span className="section-number-pill">4</span>
             <span className="section-title-text">Tax Invoice Item & GST Rates</span>
@@ -963,7 +1012,7 @@ export default function InvoiceForm({
         </div>
 
         {/* SECTION 5: BANK ACCOUNT DETAILS */}
-        <div className="card">
+        <div id="sec-bank-account" className="card">
           <div className="section-badge-header">
             <span className="section-number-pill">5</span>
             <span className="section-title-text">Bank Account Details</span>
@@ -973,34 +1022,20 @@ export default function InvoiceForm({
             Choose which company bank account appears in the Bank Details section of the generated invoice PDF.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem', marginBottom: '1.5rem' }}>
+          <div className="bank-cards-grid" style={{ marginBottom: '1.5rem' }}>
             {availableBankAccounts.map((acc) => {
               const isSelected = formData.selectedBankAccountId === acc.id;
               return (
-                <label
+                <div
                   key={acc.id}
-                  style={{
-                    display: 'block',
-                    cursor: 'pointer',
-                    border: isSelected ? '2.5px solid #b48528' : '1.5px solid var(--slate-300)',
-                    background: isSelected ? '#fffdf7' : '#ffffff',
-                    boxShadow: isSelected ? '0 4px 16px rgba(180, 133, 40, 0.2)' : '0 1px 3px rgba(0,0,0,0.05)',
-                    borderRadius: '12px',
-                    padding: '1.25rem 1.4rem',
-                    transition: 'all 0.2s ease',
-                    position: 'relative'
-                  }}
+                  onClick={() => handleBankAccountSelect(acc.id)}
+                  className={`bank-card-option ${isSelected ? 'selected' : ''}`}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      <input
-                        type="radio"
-                        name="selectedBankAccountId"
-                        value={acc.id}
-                        checked={isSelected}
-                        onChange={() => handleBankAccountSelect(acc.id)}
-                        style={{ accentColor: '#b48528', width: '20px', height: '20px', cursor: 'pointer' }}
-                      />
+                      <div className="bank-card-radio">
+                        <div className="bank-card-radio-inner" />
+                      </div>
                       <span style={{ fontWeight: 800, fontSize: '1.1rem', color: isSelected ? '#78350f' : 'var(--slate-900)' }}>
                         {acc.bankName}
                       </span>
@@ -1031,7 +1066,7 @@ export default function InvoiceForm({
                       </div>
                     )}
                   </div>
-                </label>
+                </div>
               );
             })}
           </div>

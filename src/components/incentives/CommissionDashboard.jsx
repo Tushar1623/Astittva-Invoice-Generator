@@ -17,7 +17,8 @@ import {
   ExternalLink,
   ChevronRight,
   UserCheck,
-  Briefcase
+  Briefcase,
+  Download
 } from 'lucide-react';
 import { api } from '../../services/api';
 
@@ -100,6 +101,39 @@ export default function CommissionDashboard({
     } finally {
       setIsSubmittingAssign(false);
     }
+  };
+
+  const handleExportCSV = () => {
+    if (!filteredEmployees || filteredEmployees.length === 0) return;
+    const headers = ['Employee ID', 'Name', 'Designation', 'Division', 'Half-Yearly CTC', 'Deals Count', 'Revenue Generated', 'CTC Multiple', 'Active Slab', 'Commission Payable'];
+    const rows = filteredEmployees.map(emp => [
+      `"${emp.employeeId || ''}"`,
+      `"${(emp.name || '').replace(/"/g, '""')}"`,
+      `"${(emp.designation || '').replace(/_/g, ' ')}"`,
+      `"${(emp.divisionName || '').replace(/"/g, '""')}"`,
+      emp.halfYearlyCtc || 0,
+      emp.dealCount || (emp.invoices ? emp.invoices.length : 0),
+      emp.totalRevenue || 0,
+      (emp.ctcMultiple || 0).toFixed(2),
+      `"${emp.slabBadge || ''}"`,
+      emp.commission || 0
+    ]);
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `astittva_commission_report_${cycle.replace(/\s+/g, '_')}_${year}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    if (onShowToast) onShowToast('Commission report CSV exported successfully!');
+  };
+
+  const getFilterCount = (filterValue) => {
+    const list = data?.employees || [];
+    if (filterValue === 'ALL') return list.length;
+    if (filterValue === 'SALES_MANAGER') return list.filter(e => ['MANAGER', 'DEPUTY_MANAGER', 'SALES_MANAGER'].includes(e.designation)).length;
+    return list.filter(e => e.designation === filterValue).length;
   };
 
   // Filter employees
@@ -818,25 +852,61 @@ export default function CommissionDashboard({
                 { label: 'Telecallers', value: 'TELECALLER' },
                 { label: 'Managers', value: 'SALES_MANAGER' },
                 { label: 'GMs', value: 'GENERAL_MANAGER' }
-              ].map(f => (
-                <button
-                  key={f.value}
-                  onClick={() => setDesignationFilter(f.value)}
-                  style={{
-                    border: 'none',
-                    padding: '5px 10px',
-                    borderRadius: '6px',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    background: designationFilter === f.value ? '#0f172a' : 'transparent',
-                    color: designationFilter === f.value ? '#ffffff' : '#64748b'
-                  }}
-                >
-                  {f.label}
-                </button>
-              ))}
+              ].map(f => {
+                const count = getFilterCount(f.value);
+                const isActive = designationFilter === f.value;
+                return (
+                  <button
+                    key={f.value}
+                    onClick={() => setDesignationFilter(f.value)}
+                    style={{
+                      border: 'none',
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: isActive ? '#0f172a' : 'transparent',
+                      color: isActive ? '#ffffff' : '#64748b',
+                      transition: 'all 0.15s ease'
+                    }}
+                  >
+                    <span>{f.label}</span>
+                    <span style={{
+                      fontSize: '0.7rem',
+                      padding: '1px 5px',
+                      borderRadius: '999px',
+                      background: isActive ? 'rgba(255, 255, 255, 0.2)' : '#e2e8f0',
+                      color: isActive ? '#ffffff' : '#475569',
+                      fontWeight: 700
+                    }}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+
+            {/* CSV Export Button */}
+            <button
+              onClick={handleExportCSV}
+              title="Export filtered records to CSV spreadsheet"
+              className="btn btn-secondary"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                fontSize: '0.82rem',
+                padding: '0.45rem 0.85rem',
+                fontWeight: 700
+              }}
+            >
+              <Download size={14} />
+              <span>Export CSV</span>
+            </button>
           </div>
         </div>
 

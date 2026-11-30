@@ -175,6 +175,15 @@ export default function InvoiceHistory({
             <p style={{ fontSize: '0.82rem', marginTop: '0.25rem', maxWidth: '360px', margin: '0.25rem auto 0' }}>
               {searchTerm ? 'No invoices matched your current search filters.' : 'Generated invoices are permanently recorded and stored here.'}
             </p>
+            {searchTerm && (
+              <button 
+                onClick={() => setSearchTerm('')}
+                className="btn btn-secondary" 
+                style={{ marginTop: '1rem', fontSize: '0.82rem', padding: '0.4rem 0.85rem' }}
+              >
+                Clear Search Filter
+              </button>
+            )}
           </div>
         ) : (
           <div className="table-responsive">
@@ -266,42 +275,40 @@ export default function InvoiceHistory({
                       </span>
                     </td>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
-                        <button
-                          onClick={() => onViewInvoice(inv)}
-                          className="btn-icon-only"
-                          title="Preview & Print A4 PDF"
-                          style={{ padding: '0.5rem' }}
-                        >
-                          <Eye size={17} color="var(--slate-700)" />
-                        </button>
+                      <div style={{ display: 'flex', justifyContent: 'center' }}>
+                        <div className="action-buttons-group">
+                          <button
+                            onClick={() => onViewInvoice(inv)}
+                            className="action-btn view"
+                            title="Preview & Print A4 PDF"
+                          >
+                            <Eye size={15} />
+                          </button>
 
-                        <button
-                          onClick={() => onEditInvoice(inv)}
-                          className="btn-icon-only"
-                          title="Edit Invoice"
-                          style={{ padding: '0.5rem' }}
-                        >
-                          <Edit3 size={17} color="var(--slate-700)" />
-                        </button>
+                          <button
+                            onClick={() => onEditInvoice(inv)}
+                            className="action-btn edit"
+                            title="Edit Invoice"
+                          >
+                            <Edit3 size={15} />
+                          </button>
 
-                        <button
-                          onClick={() => onDuplicateInvoice(inv)}
-                          className="btn-icon-only"
-                          title="Duplicate as New Invoice"
-                          style={{ padding: '0.5rem' }}
-                        >
-                          <Copy size={17} color="var(--slate-700)" />
-                        </button>
+                          <button
+                            onClick={() => onDuplicateInvoice(inv)}
+                            className="action-btn duplicate"
+                            title="Duplicate as New Invoice"
+                          >
+                            <Copy size={15} />
+                          </button>
 
-                        <button
-                          onClick={() => onDeleteInvoice(inv._id || inv.id)}
-                          className="btn-icon-only"
-                          title="Move to Trash"
-                          style={{ padding: '0.5rem', color: 'var(--danger)' }}
-                        >
-                          <Trash2 size={17} />
-                        </button>
+                          <button
+                            onClick={() => onDeleteInvoice(inv._id || inv.id || inv)}
+                            className="action-btn delete"
+                            title="Move to Trash"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
                       </div>
                     </td>
                   </tr>
