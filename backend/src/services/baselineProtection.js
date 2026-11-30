@@ -122,15 +122,10 @@ async function ensureBaselineIntegrity(db) {
     const invoicesCol = db.collection('invoices');
     const countersCol = db.collection('counters');
 
-    for (const inv of BASELINE_DATA) {
-      const existing = await invoicesCol.findOne({
-        $or: [
-          { invoiceNumber: inv.invoiceNumber },
-          { serialNumber: inv.serial, month: inv.month, year: inv.year }
-        ]
-      });
-
-      if (!existing || existing.status === 'trash') {
+    const totalCount = await invoicesCol.countDocuments();
+    // Only seed baseline records if the collection is completely empty
+    if (totalCount === 0) {
+      for (const inv of BASELINE_DATA) {
         const financials = calculateFinancials({
           quantity: inv.quantity,
           pricePerUnit: inv.pricePerUnit,
@@ -167,26 +162,15 @@ async function ensureBaselineIntegrity(db) {
           isLocked: true,
           isHistoricalMigration: true,
           deletedAt: null,
+          createdAt: new Date(),
           updatedAt: new Date()
         };
 
-        await invoicesCol.updateOne(
-          {
-            $or: [
-              { invoiceNumber: inv.invoiceNumber },
-              { serialNumber: inv.serial, month: inv.month, year: inv.year }
-            ]
-          },
-          { 
-            $set: doc,
-            $setOnInsert: { createdAt: new Date() }
-          },
-          { upsert: true }
-        );
+        await invoicesCol.insertOne(doc);
       }
     }
 
-    // Ensure counter for 2026-11 has highestSerial >= 8 and usedSerials includes [6, 7, 8]
+    // Ensure counter for 2026-11 has highestSerial >= 8 and usedSerials includes [6, 7, 8] if document doesn't exist
     const counterDoc = await countersCol.findOne({ _id: '2026-11' });
     if (!counterDoc) {
       await countersCol.insertOne({
@@ -198,27 +182,6 @@ async function ensureBaselineIntegrity(db) {
         createdAt: new Date(),
         updatedAt: new Date()
       });
-    } else {
-      const currentHighest = Number(counterDoc.highestSerial) || 0;
-      const highest = Math.max(currentHighest, 8);
-      const usedSet = new Set(counterDoc.usedSerials || []);
-      usedSet.add(6);
-      usedSet.add(7);
-      usedSet.add(8);
-      const usedSerials = Array.from(usedSet).sort((a, b) => a - b);
-
-      if (currentHighest < 8 || !usedSet.has(6) || !usedSet.has(7) || !usedSet.has(8)) {
-        await countersCol.updateOne(
-          { _id: '2026-11' },
-          {
-            $set: {
-              highestSerial: highest,
-              usedSerials,
-              updatedAt: new Date()
-            }
-          }
-        );
-      }
     }
   } catch (err) {
     console.warn('[BaselineProtection] Integrity check warning:', err.message);

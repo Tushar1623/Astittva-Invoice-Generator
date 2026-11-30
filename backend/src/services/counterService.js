@@ -230,6 +230,52 @@ async function isInvoiceNumberUsed(invoiceNumber, excludeId = null) {
   return Boolean(existing);
 }
 
+/**
+ * Synchronize atomic counter when an invoice is deleted or trashed.
+ * If the deleted invoice was the highest serial number, roll back highestSerial
+ * so the sequence continues cleanly without leaving an accidental gap.
+ */
+async function syncCounterOnDelete(serial, month, year) {
+  if (!serial || !month || !year) return;
+  const counters = getCountersCollection();
+  const invoices = getInvoicesCollection();
+  const counterId = `${year}-${String(month).padStart(2, '0')}`;
+
+  const remainingInvoices = await invoices.find({
+    year: Number(year),
+    month: Number(month),
+    status: { $ne: 'trash' },
+    serialNumber: { $ne: Number(serial) }
+  }).toArray();
+
+  let maxSerial = (Number(year) === 2026 && Number(month) === 11) ? 8 : 0;
+  const used = (Number(year) === 2026 && Number(month) === 11) ? [6, 7, 8] : [];
+
+  for (const inv of remainingInvoices) {
+    if (inv.serialNumber) {
+      if (inv.serialNumber > maxSerial) {
+        maxSerial = inv.serialNumber;
+      }
+      used.push(inv.serialNumber);
+    }
+  }
+
+  const uniqueUsed = Array.from(new Set(used)).sort((a, b) => a - b);
+
+  await counters.updateOne(
+    { _id: counterId },
+    {
+      $set: {
+        highestSerial: maxSerial,
+        usedSerials: uniqueUsed,
+        updatedAt: new Date()
+      }
+    }
+  );
+
+  return { highestSerial: maxSerial, usedSerials: uniqueUsed };
+}
+
 module.exports = {
   formatInvoiceNumber,
   parseInvoiceNumber,
@@ -237,5 +283,6 @@ module.exports = {
   peekNextNumber,
   allocateNextInvoiceNumber,
   registerImportedSerial,
-  isInvoiceNumberUsed
+  isInvoiceNumberUsed,
+  syncCounterOnDelete
 };

@@ -5,7 +5,8 @@ const {
   allocateNextInvoiceNumber, 
   peekNextNumber, 
   isInvoiceNumberUsed,
-  registerImportedSerial
+  registerImportedSerial,
+  syncCounterOnDelete
 } = require('../services/counterService');
 const { calculateFinancials } = require('../services/calculationService');
 const { logAuditAction } = require('../services/auditService');
@@ -494,17 +495,13 @@ async function trashInvoice(req, res) {
       return res.status(404).json({ success: false, error: 'Invoice not found.' });
     }
 
-    if (isBaselineHistorical(existing)) {
-      return res.status(403).json({
-        success: false,
-        error: `Historical baseline invoice (${existing.invoiceNumber}) is permanently protected and cannot be moved to trash.`
-      });
-    }
-
     await invoices.updateOne(
       { _id: existing._id },
       { $set: { status: 'trash', deletedAt: new Date() } }
     );
+
+    // Synchronize sequential atomic counter so deleting an unneeded invoice frees up the serial
+    await syncCounterOnDelete(existing.serialNumber, existing.month, existing.year);
 
     await logAuditAction({
       action: 'INVOICE_TRASH',
@@ -543,6 +540,9 @@ async function restoreInvoice(req, res) {
       { $set: { status: 'active', deletedAt: null } }
     );
 
+    // Re-register restored serial in active counter
+    await registerImportedSerial(existing.serialNumber, existing.month, existing.year);
+
     await logAuditAction({
       action: 'INVOICE_RESTORE',
       entityId: existing._id,
@@ -578,19 +578,12 @@ async function permanentDeleteInvoice(req, res) {
       return res.status(404).json({ success: false, error: 'Invoice not found.' });
     }
 
-    if (isBaselineHistorical(existing)) {
-      return res.status(403).json({
-        success: false,
-        error: `Historical baseline invoice (${existing.invoiceNumber}) is permanently protected and cannot be deleted.`
-      });
-    }
-
     // Count all active / total retained invoices
-    const totalCount = await invoices.countDocuments({ status: { $ne: 'trash' } });
+    const activeCount = await invoices.countDocuments({ status: { $ne: 'trash' } });
     const allCount = await invoices.countDocuments();
 
     // Enforcement: If removing this record brings total below 2, block deletion!
-    if (allCount <= 2 || (existing.status !== 'trash' && totalCount <= 2)) {
+    if (allCount <= 2 || (existing.status !== 'trash' && activeCount <= 2)) {
       return res.status(403).json({
         success: false,
         error: `Deletion protection active: The system requires a minimum of 2 retained invoice records in the database. Current record count: ${allCount}. Permanent deletion blocked.`
@@ -598,6 +591,9 @@ async function permanentDeleteInvoice(req, res) {
     }
 
     await invoices.deleteOne({ _id: existing._id });
+
+    // Synchronize counter on permanent deletion
+    await syncCounterOnDelete(existing.serialNumber, existing.month, existing.year);
 
     await logAuditAction({
       action: 'INVOICE_PERMANENT_DELETE',
