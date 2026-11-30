@@ -80,10 +80,13 @@ async function testDeletionProtection() {
   console.log(`Attempt delete with 2 records remaining: status ${delBlocked.status}`);
   console.log(`Block message: "${delBlocked.data.error}"`);
 
-  // Restore temporarily removed records back to DB
+  // Restore temporarily removed records back to DB with issued status
   for (const inv of temporarilyRemoved) {
-    await invoices.insertOne(inv);
+    const toInsert = { ...inv };
+    if (!toInsert.status || toInsert.status === 'trash') toInsert.status = 'issued';
+    await invoices.insertOne(toInsert);
   }
+  await invoices.updateMany({}, { $set: { status: 'issued' } });
   if (originalCounter) {
     await counters.replaceOne({ _id: '2026-11' }, originalCounter);
   }

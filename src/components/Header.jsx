@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   PlusCircle, 
   History, 
@@ -34,6 +35,23 @@ export default function Header({
   onLogout = null
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Lock background scroll when mobile drawer is open & add ESC key dismiss
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+      const handleKeyDown = (e) => {
+        if (e.key === 'Escape') setMobileMenuOpen(false);
+      };
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        document.body.style.overflow = '';
+        window.removeEventListener('keydown', handleKeyDown);
+      };
+    } else {
+      document.body.style.overflow = '';
+    }
+  }, [mobileMenuOpen]);
 
   const handleSelectModule = (mod, subpage = null) => {
     setActiveModule(mod);
@@ -251,14 +269,14 @@ export default function Header({
         </div>
       )}
 
-      {/* MOBILE DRAWER OVERLAY & MENU */}
-      {mobileMenuOpen && (
+      {/* MOBILE DRAWER OVERLAY & MENU (Rendered via React Portal at document.body) */}
+      {mobileMenuOpen && typeof document !== 'undefined' && createPortal(
         <>
           <div 
             className="mobile-drawer-overlay" 
             onClick={() => setMobileMenuOpen(false)} 
           />
-          <div className="mobile-drawer">
+          <div className="mobile-drawer" role="dialog" aria-modal="true">
             {/* Drawer Header */}
             <div className="mobile-drawer-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -272,6 +290,7 @@ export default function Header({
                 onClick={() => setMobileMenuOpen(false)} 
                 className="header-settings-btn"
                 style={{ width: '32px', height: '32px' }}
+                aria-label="Close menu"
               >
                 <X size={18} />
               </button>
@@ -424,7 +443,8 @@ export default function Header({
               </div>
             </div>
           </div>
-        </>
+        </>,
+        document.body
       )}
     </header>
   );
