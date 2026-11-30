@@ -1,5 +1,8 @@
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../../../../.env') });
+require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
+require('dotenv').config();
 
 const app = require('./app');
 const connectDB = require('./config/db');
@@ -10,7 +13,7 @@ const connectDB = require('./config/db');
       throw Error('JWT_SECRET must be at least 32 characters');
     }
     await connectDB();
-    const port = process.env.PORT || 5001;
+    const port = process.env.TEAM_PORT || 5001;
     app.listen(port, () => console.log('Team Management API listening on', port));
   } catch (e) {
     console.error('Startup failed:', e.message);
