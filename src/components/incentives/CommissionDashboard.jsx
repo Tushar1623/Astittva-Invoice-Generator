@@ -585,7 +585,7 @@ export default function CommissionDashboard({
       {/* CHARTS SECTION */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(480px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
         gap: '1.5rem',
         marginBottom: '1.75rem'
       }}>

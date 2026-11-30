@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   PlusCircle, 
   History, 
@@ -12,7 +12,12 @@ import {
   FileText,
   Users,
   Award,
-  TrendingUp
+  TrendingUp,
+  Menu,
+  X,
+  ChevronRight,
+  Shield,
+  Sparkles
 } from 'lucide-react';
 
 export default function Header({ 
@@ -28,11 +33,31 @@ export default function Header({
   currentUser = null,
   onLogout = null
 }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleSelectModule = (mod, subpage = null) => {
+    setActiveModule(mod);
+    if (subpage && onSelectTeamSubPage) {
+      onSelectTeamSubPage(subpage);
+    }
+    setMobileMenuOpen(false);
+  };
+
+  const handleSelectTab = (tab) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+  };
+
   return (
     <header className="app-header no-print">
-      <div className="header-inner">
-        {/* Brand Logo & Title */}
-        <div className="brand-section" onClick={() => { setActiveModule('invoicing'); setActiveTab('dashboard'); }} title="Back to Dashboard">
+      {/* TIER 1: Primary Enterprise Header Bar */}
+      <div className="header-top-bar">
+        {/* Brand Section */}
+        <div 
+          className="brand-section" 
+          onClick={() => { setActiveModule('invoicing'); setActiveTab('dashboard'); }} 
+          title="Astittva Invoice & ERP Suite"
+        >
           <div className="brand-logo-container">
             <img src="/logo.png" alt="ASTITTVA Logo" className="brand-logo-img" />
           </div>
@@ -42,110 +67,72 @@ export default function Header({
             </h1>
             <div className="brand-subtitle-row">
               <span className="brand-subtitle">
-                {activeModule === 'team' ? 'Team Management System' : 'Tax Invoice Engine'}
+                {activeModule === 'team' ? 'Team Management' : 'Invoice & Billing Engine'}
               </span>
               <span className="brand-status-chip">
                 <span className="status-dot"></span>
-                <span>MongoDB Atlas</span>
+                <span>Live Atlas</span>
               </span>
             </div>
           </div>
         </div>
 
-        {/* Center: Module Switcher (Invoice Engine vs Team Management) */}
-        <div className="segmented-control">
-          <button
-            type="button"
-            onClick={() => setActiveModule('invoicing')}
-            className={`segmented-control-btn ${activeModule === 'invoicing' ? 'active-invoice' : ''}`}
-            title="Tax Invoice Generation & Billing Engine"
-          >
-            <FileText size={15} />
-            <span>Tax Invoices</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveModule('team')}
-            className={`segmented-control-btn ${(activeModule === 'team' && currentTeamSubPage !== 'incentives') ? 'active-team' : ''}`}
-            title="Team & Hierarchy Management"
-          >
-            <Users size={15} />
-            <span>Team Management</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveModule('team');
-              if (onSelectTeamSubPage) onSelectTeamSubPage('incentives');
-            }}
-            className={`segmented-control-btn ${(activeModule === 'team' && currentTeamSubPage === 'incentives') ? 'active-incentive' : ''}`}
-            title="Incentive Policy & Slabs"
-          >
-            <Award size={15} />
-            <span>Incentive Policy &amp; Slabs</span>
-          </button>
+        {/* Center: Module Switcher (Desktop) */}
+        <div className="header-module-nav">
+          <div className="segmented-control">
+            <button
+              type="button"
+              onClick={() => handleSelectModule('invoicing')}
+              className={`segmented-control-btn ${activeModule === 'invoicing' ? 'active-invoice' : ''}`}
+              title="Tax Invoice Generation & Billing Engine"
+            >
+              <FileText size={15} />
+              <span>Tax Invoices</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectModule('team', 'dashboard')}
+              className={`segmented-control-btn ${(activeModule === 'team' && currentTeamSubPage !== 'incentives') ? 'active-team' : ''}`}
+              title="Team & Hierarchy Management"
+            >
+              <Users size={15} />
+              <span>Team Management</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectModule('team', 'incentives')}
+              className={`segmented-control-btn ${(activeModule === 'team' && currentTeamSubPage === 'incentives') ? 'active-incentive' : ''}`}
+              title="Incentive Policy & Marginal CTC Slabs"
+            >
+              <Award size={15} />
+              <span>Incentive Policy</span>
+            </button>
+          </div>
         </div>
 
-        {/* Navigation Tabs & Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+        {/* Right: Actions, Utilities & User Profile (Desktop) */}
+        <div className="header-desktop-actions">
           {activeModule === 'invoicing' && (
-            <>
-              <nav className="header-nav">
-                <button
-                  onClick={() => setActiveTab('dashboard')}
-                  className={`nav-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
-                >
-                  <LayoutDashboard size={16} />
-                  <span>Dashboard</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('create')}
-                  className={`nav-btn ${activeTab === 'create' ? 'active' : ''}`}
-                >
-                  <PlusCircle size={16} />
-                  <span>Create Invoice</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('history')}
-                  className={`nav-btn ${activeTab === 'history' ? 'active' : ''}`}
-                >
-                  <History size={16} />
-                  <span>Records</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('commissions')}
-                  className={`nav-btn ${activeTab === 'commissions' ? 'active' : ''}`}
-                >
-                  <TrendingUp size={16} />
-                  <span>Commission &amp; CTC</span>
-                </button>
-              </nav>
-
-              {/* Import Receipts Button */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               <button
                 onClick={onOpenImport}
                 className="btn btn-secondary"
-                style={{ padding: '0.45rem 0.85rem', fontSize: '0.84rem', fontWeight: 700 }}
+                style={{ padding: '0.42rem 0.8rem', fontSize: '0.82rem', fontWeight: 700 }}
                 title="Import Historical Receipt PDFs and Images"
               >
-                <UploadCloud size={16} color="var(--gold-600)" />
+                <UploadCloud size={15} color="var(--gold-600)" />
                 <span>Import</span>
               </button>
 
-              {/* Trash Button */}
               <button
                 onClick={onOpenTrash}
                 className="header-settings-btn"
-                title="Manage Trash & Soft-deleted Invoices"
+                title="Manage Trash & Deleted Invoices"
                 aria-label="Trash"
               >
                 <Trash2 size={16} />
               </button>
 
-              {/* Company & Bank Settings */}
               <button
                 onClick={onOpenSettings}
                 className="header-settings-btn"
@@ -154,54 +141,32 @@ export default function Header({
               >
                 <SettingsIcon size={16} />
               </button>
-            </>
+            </div>
           )}
 
-          {/* User Profile Pill & Logout */}
+          {/* User Profile Pill */}
           {currentUser && (
             <div className="user-profile-badge">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <div style={{
-                  width: '26px',
-                  height: '26px',
-                  borderRadius: '50%',
-                  background: '#fef3c7',
-                  color: '#b45309',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 800,
-                  fontSize: '0.75rem'
-                }}>
+                <div className="user-avatar-initial">
                   {currentUser.name ? currentUser.name[0].toUpperCase() : 'A'}
                 </div>
-                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>
-                  {currentUser.name || 'Admin'}
-                </span>
-                <span className="badge badge-gold" style={{ fontSize: '0.62rem', padding: '0.1rem 0.4rem' }}>
-                  {currentUser.role || 'ADMIN'}
-                </span>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+                    {currentUser.name || 'Admin'}
+                  </span>
+                  <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700 }}>
+                    {currentUser.role || 'ADMIN'}
+                  </span>
+                </div>
               </div>
 
               {onLogout && (
                 <button
                   type="button"
                   onClick={onLogout}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#94a3b8',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '0.2rem',
-                    marginLeft: '0.15rem',
-                    borderRadius: '4px',
-                    transition: 'color 0.15s ease'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
-                  onMouseLeave={(e) => e.currentTarget.style.color = '#94a3b8'}
-                  title="Log Out of System"
+                  className="user-logout-btn"
+                  title="Sign Out of Astittva System"
                 >
                   <LogOut size={15} />
                 </button>
@@ -209,7 +174,258 @@ export default function Header({
             </div>
           )}
         </div>
+
+        {/* Right: Mobile Elements (< 1024px) */}
+        <div className="header-mobile-controls">
+          {activeModule === 'invoicing' && (
+            <button
+              onClick={() => handleSelectTab('create')}
+              className="btn btn-primary"
+              style={{ padding: '0.42rem 0.75rem', fontSize: '0.8rem', fontWeight: 800 }}
+              title="Create New Invoice"
+            >
+              <PlusCircle size={15} />
+              <span>+ Invoice</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="header-mobile-toggle"
+            aria-label="Toggle Navigation Menu"
+            title="Menu"
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
+
+      {/* TIER 2: Secondary View Navigation (Shown for Tax Invoices) */}
+      {activeModule === 'invoicing' && (
+        <div className="header-subnav-bar">
+          <div className="header-subnav-inner">
+            <nav className="header-subnav-tabs">
+              <button
+                onClick={() => handleSelectTab('dashboard')}
+                className={`subnav-tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
+              >
+                <LayoutDashboard size={15} />
+                <span>Dashboard</span>
+              </button>
+
+              <button
+                onClick={() => handleSelectTab('create')}
+                className={`subnav-tab-btn create-tab ${activeTab === 'create' ? 'active' : ''}`}
+              >
+                <PlusCircle size={15} />
+                <span>Create Invoice</span>
+              </button>
+
+              <button
+                onClick={() => handleSelectTab('history')}
+                className={`subnav-tab-btn ${activeTab === 'history' ? 'active' : ''}`}
+              >
+                <History size={15} />
+                <span>Invoice Records</span>
+              </button>
+
+              <button
+                onClick={() => handleSelectTab('commissions')}
+                className={`subnav-tab-btn ${activeTab === 'commissions' ? 'active' : ''}`}
+              >
+                <TrendingUp size={15} />
+                <span>Commission &amp; CTC</span>
+              </button>
+            </nav>
+
+            <div className="header-subnav-meta">
+              <span className="subnav-meta-chip">
+                <span className="status-dot"></span>
+                <span>MongoDB Atlas Sync</span>
+              </span>
+              <span className="subnav-rera-text">
+                RERA: <strong>WBRERA/A/NOR/2026/001132</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE DRAWER OVERLAY & MENU */}
+      {mobileMenuOpen && (
+        <>
+          <div 
+            className="mobile-drawer-overlay" 
+            onClick={() => setMobileMenuOpen(false)} 
+          />
+          <div className="mobile-drawer">
+            {/* Drawer Header */}
+            <div className="mobile-drawer-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <img src="/logo.png" alt="ASTITTVA" style={{ width: '32px', height: '32px', borderRadius: '6px' }} />
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f172a' }}>ASTITTVA ERP</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--gold-600)', fontWeight: 700 }}>Management Suite</div>
+                </div>
+              </div>
+              <button 
+                onClick={() => setMobileMenuOpen(false)} 
+                className="header-settings-btn"
+                style={{ width: '32px', height: '32px' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Drawer User Card */}
+            {currentUser && (
+              <div className="mobile-drawer-user">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div className="user-avatar-initial" style={{ width: '36px', height: '36px', fontSize: '0.9rem' }}>
+                    {currentUser.name ? currentUser.name[0].toUpperCase() : 'A'}
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.92rem' }}>
+                      {currentUser.name || 'Admin'}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                      {currentUser.email || 'admin@astittva.com'} · <span className="badge badge-gold" style={{ fontSize: '0.62rem' }}>{currentUser.role || 'ADMIN'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {onLogout && (
+                  <button
+                    onClick={() => { onLogout(); setMobileMenuOpen(false); }}
+                    className="btn btn-secondary"
+                    style={{ marginTop: '0.75rem', width: '100%', justifyContent: 'center', padding: '0.45rem', fontSize: '0.82rem', color: '#ef4444', borderColor: '#fca5a5' }}
+                  >
+                    <LogOut size={14} />
+                    <span>Sign Out</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Drawer Sections */}
+            <div className="mobile-drawer-content">
+              {/* ERP Module Section */}
+              <div className="mobile-drawer-section">
+                <div className="mobile-section-title">ERP Core Modules</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                  <button
+                    onClick={() => handleSelectModule('invoicing')}
+                    className={`mobile-nav-item ${activeModule === 'invoicing' ? 'active' : ''}`}
+                  >
+                    <FileText size={17} color={activeModule === 'invoicing' ? '#d97706' : '#64748b'} />
+                    <span style={{ fontWeight: 700 }}>Tax Invoice Engine</span>
+                    <ChevronRight size={14} style={{ marginLeft: 'auto', opacity: 0.5 }} />
+                  </button>
+
+                  <button
+                    onClick={() => handleSelectModule('team', 'dashboard')}
+                    className={`mobile-nav-item ${(activeModule === 'team' && currentTeamSubPage !== 'incentives') ? 'active' : ''}`}
+                  >
+                    <Users size={17} color={(activeModule === 'team' && currentTeamSubPage !== 'incentives') ? '#2563eb' : '#64748b'} />
+                    <span style={{ fontWeight: 700 }}>Team Management</span>
+                    <ChevronRight size={14} style={{ marginLeft: 'auto', opacity: 0.5 }} />
+                  </button>
+
+                  <button
+                    onClick={() => handleSelectModule('team', 'incentives')}
+                    className={`mobile-nav-item ${(activeModule === 'team' && currentTeamSubPage === 'incentives') ? 'active' : ''}`}
+                  >
+                    <Award size={17} color={(activeModule === 'team' && currentTeamSubPage === 'incentives') ? '#059669' : '#64748b'} />
+                    <span style={{ fontWeight: 700 }}>Incentive Policy &amp; Slabs</span>
+                    <ChevronRight size={14} style={{ marginLeft: 'auto', opacity: 0.5 }} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Invoicing Views (if active) */}
+              {activeModule === 'invoicing' && (
+                <div className="mobile-drawer-section">
+                  <div className="mobile-section-title">Invoice Views</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                    <button
+                      onClick={() => handleSelectTab('dashboard')}
+                      className={`mobile-nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
+                    >
+                      <LayoutDashboard size={16} />
+                      <span>Dashboard Overview</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleSelectTab('create')}
+                      className={`mobile-nav-item ${activeTab === 'create' ? 'active' : ''}`}
+                    >
+                      <PlusCircle size={16} color="var(--gold-600)" />
+                      <span style={{ color: 'var(--gold-700)', fontWeight: 800 }}>+ Create New Invoice</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleSelectTab('history')}
+                      className={`mobile-nav-item ${activeTab === 'history' ? 'active' : ''}`}
+                    >
+                      <History size={16} />
+                      <span>Invoice Records</span>
+                    </button>
+
+                    <button
+                      onClick={() => handleSelectTab('commissions')}
+                      className={`mobile-nav-item ${activeTab === 'commissions' ? 'active' : ''}`}
+                    >
+                      <TrendingUp size={16} />
+                      <span>Commission &amp; CTC Analytics</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Utilities & Config */}
+              <div className="mobile-drawer-section">
+                <div className="mobile-section-title">Utilities &amp; Tools</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                  <button
+                    onClick={() => { onOpenImport(); setMobileMenuOpen(false); }}
+                    className="mobile-nav-item"
+                  >
+                    <UploadCloud size={16} color="var(--gold-600)" />
+                    <span>Import Historical Receipts</span>
+                  </button>
+
+                  <button
+                    onClick={() => { onOpenTrash(); setMobileMenuOpen(false); }}
+                    className="mobile-nav-item"
+                  >
+                    <Trash2 size={16} color="var(--danger)" />
+                    <span>Recycle Bin &amp; Trash</span>
+                  </button>
+
+                  <button
+                    onClick={() => { onOpenSettings(); setMobileMenuOpen(false); }}
+                    className="mobile-nav-item"
+                  >
+                    <SettingsIcon size={16} />
+                    <span>Company &amp; Bank Settings</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Drawer Footer */}
+            <div className="mobile-drawer-footer">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.74rem', color: '#16a34a', fontWeight: 700 }}>
+                <span className="status-dot"></span>
+                <span>MongoDB Atlas Database Connected</span>
+              </div>
+              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '0.25rem' }}>
+                WBRERA/A/NOR/2026/001132 · Astittva Enterprise
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </header>
   );
 }
