@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, Mail, Eye, EyeOff, ShieldCheck, ArrowRight, AlertCircle, Building2 } from 'lucide-react';
 import { api } from '../services/api';
+import { getTeamApiBase } from '../pages/team/api';
 
 export default function Login({ onLoginSuccess }) {
   const [identifier, setIdentifier] = useState('admin@astitva.com');
@@ -24,7 +25,8 @@ export default function Login({ onLoginSuccess }) {
       if (res.success && res.user) {
         // Synchronously authenticate with Team Management API as well
         try {
-          const teamLoginRes = await fetch('/api/v1/auth/login', {
+          const teamApiBase = getTeamApiBase();
+          const teamLoginRes = await fetch(`${teamApiBase}/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: identifier.trim(), password })
