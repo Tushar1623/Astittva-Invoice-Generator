@@ -1,6 +1,12 @@
+process.env.NODE_ENV = 'test';
+process.env.IS_TEST = 'true';
+process.env.DB_NAME = 'astittva_invoice_test_db';
+process.env.TEST_DB_NAME = 'astittva_invoice_test_db';
+
 const http = require('http');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
+const { getTestServer, closeTestServer, testRequest } = require('./testHelper');
 const { 
   connectToDatabase, 
   getImportsCollection, 
@@ -35,6 +41,7 @@ async function runRemoveReceiptTest() {
   console.log('       TEST: REMOVE RECEIPTS FROM IMPORT HISTORY MODULE         ');
   console.log('================================================================\n');
 
+  await getTestServer();
   await connectToDatabase();
   const importsCol = getImportsCollection();
   const invoicesCol = getInvoicesCollection();
@@ -73,9 +80,7 @@ async function runRemoveReceiptTest() {
 
   // 3. Test DELETE /api/imports/:id on Pending Verification record
   console.log('\n--- 1. Testing Removal of Pending Verification Record ---');
-  const delPendingRes = await request({
-    hostname: 'localhost',
-    port: 5000,
+  const delPendingRes = await testRequest({
     path: `/api/imports/${pendingId}`,
     method: 'DELETE'
   });
@@ -141,9 +146,7 @@ async function runRemoveReceiptTest() {
   const counterBefore = await countersCol.findOne({ _id: '2026-11' });
 
   // Call DELETE /api/imports/:id on verified record
-  const delVerifiedRes = await request({
-    hostname: 'localhost',
-    port: 5000,
+  const delVerifiedRes = await testRequest({
     path: `/api/imports/${verifiedId}`,
     method: 'DELETE'
   });
@@ -179,13 +182,16 @@ async function runRemoveReceiptTest() {
   await bucket.delete(gridFsFileId);
   console.log('[CLEANUP] Test records cleaned up.');
 
+  await closeTestServer();
+
   console.log('\n================================================================');
-  console.log('ALL REMOVE RECEIPTS FROM IMPORT HISTORY CHECKS PASSED!');
+  console.log('ALL REMOVE RECEIPTS FROM IMPORT HISTORY CHECKS PASSED! [SANDBOX TEST DB]');
   console.log('================================================================');
   process.exit(0);
 }
 
-runRemoveReceiptTest().catch(err => {
+runRemoveReceiptTest().catch(async (err) => {
   console.error('\nTest failed:', err);
+  await closeTestServer();
   process.exit(1);
 });

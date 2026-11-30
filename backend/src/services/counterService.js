@@ -61,8 +61,8 @@ async function getOrInitCounter(year, month) {
     // Check maximum serial in existing invoices for that month
     const invoices = getInvoicesCollection();
     const existingInvoices = await invoices.find({ year, month }).toArray();
-    let maxSerial = 0;
-    const used = [];
+    let maxSerial = (year === 2026 && month === 11) ? 8 : 0;
+    const used = (year === 2026 && month === 11) ? [6, 7, 8] : [];
 
     for (const inv of existingInvoices) {
       if (inv.serialNumber && inv.serialNumber > maxSerial) {
@@ -89,6 +89,18 @@ async function getOrInitCounter(year, month) {
       // In case of race condition during insert, fetch the existing one
       return await counters.findOne({ _id: counterId });
     }
+  }
+
+  // Ensure November 2026 counter never falls below baseline serial 8
+  if (year === 2026 && month === 11 && doc.highestSerial < 8) {
+    await counters.updateOne(
+      { _id: counterId },
+      { 
+        $set: { highestSerial: 8, updatedAt: new Date() },
+        $addToSet: { usedSerials: { $each: [6, 7, 8] } }
+      }
+    );
+    doc = await counters.findOne({ _id: counterId });
   }
 
   return doc;

@@ -1,7 +1,13 @@
+process.env.NODE_ENV = 'test';
+process.env.IS_TEST = 'true';
+process.env.DB_NAME = 'astittva_invoice_test_db';
+process.env.TEST_DB_NAME = 'astittva_invoice_test_db';
+
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
+const { getTestServer, closeTestServer, testRequest } = require('./testHelper');
 const { 
   connectToDatabase, 
   getInvoicesCollection, 
@@ -41,6 +47,7 @@ async function runTestSuite() {
   console.log('        ASTITTVA INVOICE MANAGEMENT SYSTEM - TEST SUITE         ');
   console.log('================================================================\n');
 
+  await getTestServer();
   await connectToDatabase();
   const invoicesCol = getInvoicesCollection();
   const countersCol = getCountersCollection();
@@ -189,9 +196,7 @@ async function runTestSuite() {
   console.log('\n--- TEST 8: GridFS Streaming & File Retrieval ---');
   const importRecord = await importsCol.findOne({ gridFsFileId: { $ne: null } });
   if (importRecord && importRecord.gridFsFileId) {
-    const fileRes = await request({
-      hostname: 'localhost',
-      port: 5000,
+    const fileRes = await testRequest({
       path: `/api/imports/file/${importRecord.gridFsFileId}`,
       method: 'GET'
     });
@@ -211,9 +216,7 @@ async function runTestSuite() {
   // TEST 10: Existing Application Features & Settings
   // -------------------------------------------------------------
   console.log('\n--- TEST 10: Settings & Company Legal Identity ---');
-  const setRes = await request({
-    hostname: 'localhost',
-    port: 5000,
+  const setRes = await testRequest({
     path: '/api/settings',
     method: 'GET'
   });
@@ -223,13 +226,16 @@ async function runTestSuite() {
   assert(setRes.data.settings.gstin === '19ABFCA7189M1ZV', 'Company GSTIN is 19ABFCA7189M1ZV');
   assert(setRes.data.settings.bankName === 'AU Small Finance Bank', 'Bank is AU Small Finance Bank');
 
+  await closeTestServer();
+
   console.log('\n================================================================');
-  console.log(`ALL TESTS PASSED! (${passCount} passed, ${failCount} failed)`);
+  console.log(`ALL TESTS PASSED! (${passCount} passed, ${failCount} failed) [SANDBOX TEST DB]`);
   console.log('================================================================');
   process.exit(0);
 }
 
-runTestSuite().catch(err => {
+runTestSuite().catch(async (err) => {
   console.error('\nTest suite failed with error:', err);
+  await closeTestServer();
   process.exit(1);
 });

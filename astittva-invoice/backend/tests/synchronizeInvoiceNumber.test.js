@@ -1,3 +1,8 @@
+process.env.NODE_ENV = 'test';
+process.env.IS_TEST = 'true';
+process.env.DB_NAME = 'astittva_invoice_test_db';
+process.env.TEST_DB_NAME = 'astittva_invoice_test_db';
+
 const assert = require('assert');
 const { connectToDatabase, getInvoicesCollection } = require('../src/config/db');
 const { getNextNumber, createInvoice } = require('../src/controllers/invoiceController');

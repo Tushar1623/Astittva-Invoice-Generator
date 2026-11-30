@@ -3,9 +3,26 @@ const GridFSBucket = mongoose.mongo.GridFSBucket;
 const ObjectId = mongoose.Types.ObjectId;
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '../../.env') });
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
+
+const { ensureBaselineIntegrity } = require('../services/baselineProtection');
 
 const uri = process.env.MONGO_URL;
-const dbName = process.env.DB_NAME || 'astittva_invoice_db';
+
+function isTestEnvironment() {
+  return (
+    process.env.NODE_ENV === 'test' ||
+    process.env.IS_TEST === 'true' ||
+    (process.argv && process.argv.some(arg => typeof arg === 'string' && (arg.includes('test') || arg.includes('tests'))))
+  );
+}
+
+function resolveDatabaseName() {
+  if (isTestEnvironment()) {
+    return process.env.TEST_DB_NAME || 'astittva_invoice_test_db';
+  }
+  return process.env.DB_NAME || 'astittva_invoice_db';
+}
 
 let bucket = null;
 
@@ -13,14 +30,20 @@ let bucket = null;
 const models = require('../models');
 
 async function connectToDatabase() {
+  const dbName = resolveDatabaseName();
+
   if (mongoose.connection.readyState === 1 && bucket) {
-    return {
-      client: mongoose.connection.getClient(),
-      db: mongoose.connection.db,
-      bucket,
-      mongoose,
-      ...models
-    };
+    // If connected to the exact requested database, reuse connection
+    if (mongoose.connection.db && mongoose.connection.db.databaseName === dbName) {
+      await ensureBaselineIntegrity(mongoose.connection.db);
+      return {
+        client: mongoose.connection.getClient(),
+        db: mongoose.connection.db,
+        bucket,
+        mongoose,
+        ...models
+      };
+    }
   }
 
   if (!uri) {
@@ -50,7 +73,10 @@ async function connectToDatabase() {
 
   bucket = new GridFSBucket(db, { bucketName: 'fs' });
 
-  console.log(`[MongoDB/Mongoose] Connected successfully to Atlas database: "${dbName}"`);
+  console.log(`[MongoDB/Mongoose] Connected successfully to Atlas database: "${dbName}" (isTest: ${isTestEnvironment()})`);
+
+  // Ensure historical baseline invoices (006, 007, 008) and counter are perpetually intact
+  await ensureBaselineIntegrity(db);
 
   // Historical data safeguard: if target db has 0 invoices, migrate from astitva_realestate if available on cluster
   try {

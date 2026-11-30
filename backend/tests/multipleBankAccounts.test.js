@@ -1,3 +1,8 @@
+process.env.NODE_ENV = 'test';
+process.env.IS_TEST = 'true';
+process.env.DB_NAME = 'astittva_invoice_test_db';
+process.env.TEST_DB_NAME = 'astittva_invoice_test_db';
+
 /**
  * ASTITTVA MARKETING - Multiple Bank Accounts Test Suite
  * Validates all 10 requirements from PRD Section 9.

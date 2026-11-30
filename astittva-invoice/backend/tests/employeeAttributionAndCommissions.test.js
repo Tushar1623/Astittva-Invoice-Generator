@@ -1,14 +1,19 @@
+process.env.NODE_ENV = 'test';
+process.env.IS_TEST = 'true';
+process.env.DB_NAME = 'astittva_invoice_test_db';
+process.env.TEST_DB_NAME = 'astittva_invoice_test_db';
+
+const { getTestServer, closeTestServer, testRequest } = require('./testHelper');
 const { connectToDatabase, getInvoicesCollection } = require('../src/config/db');
 const { Employee } = require('../src/team/models');
 
-const BASE_URL = 'http://localhost:5000';
-
 async function runTests() {
   console.log('============================================================');
-  console.log(' VERIFYING INVOICE EMPLOYEE ATTRIBUTION & COMMISSIONS ENGINE');
+  console.log(' VERIFYING INVOICE EMPLOYEE ATTRIBUTION & COMMISSIONS ENGINE (SANDBOX TEST DB)');
   console.log('============================================================\n');
 
   try {
+    const { port } = await getTestServer();
     await connectToDatabase();
 
     // CHECK 1: Verify Employee Directory in Team Management DB
@@ -26,37 +31,37 @@ async function runTests() {
     const testInv = await invoices.findOne({ invoiceNumber: '008/11/26' });
     if (!testInv) throw new Error('Test invoice 008/11/26 not found');
 
-    const updateRes = await fetch(`${BASE_URL}/api/invoices/${testInv._id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...testInv,
-        teamEmployeeId: 'AST-EMP-0004',
-        teamEmployeeName: 'Abdul Rahman Ansari'
-      })
+    const updateRes = await testRequest({
+      path: `/api/invoices/${testInv._id}`,
+      method: 'PUT'
+    }, {
+      ...testInv,
+      teamEmployeeId: 'AST-EMP-0004',
+      teamEmployeeName: 'Abdul Rahman Ansari'
     });
-    const updateBody = await updateRes.json();
 
-    if (!updateBody.success) {
-      throw new Error(`Failed to update invoice: ${JSON.stringify(updateBody)}`);
+    if (!updateRes.data.success) {
+      throw new Error(`Failed to update invoice: ${JSON.stringify(updateRes.data)}`);
     }
 
     const verifyDb = await invoices.findOne({ _id: testInv._id });
     if (verifyDb.teamEmployeeId !== 'AST-EMP-0004' || verifyDb.teamEmployeeName !== 'Abdul Rahman Ansari') {
       throw new Error(`DB did not save teamEmployeeId! Got: ${verifyDb.teamEmployeeId}`);
     }
-    console.log(`✓ PASS: Invoice ${testInv.invoiceNumber} attributed to ${verifyDb.teamEmployeeName} (${verifyDb.teamEmployeeId}) in MongoDB Atlas!\n`);
+    console.log(`✓ PASS: Invoice ${testInv.invoiceNumber} attributed to ${verifyDb.teamEmployeeName} (${verifyDb.teamEmployeeId}) in Sandbox DB!\n`);
 
     // CHECK 3: Verify GET /api/incentives/commissions Calculation
     console.log('--- CHECK 3: Live Commission & CTC Multiple Calculation ---');
-    const commRes = await fetch(`${BASE_URL}/api/incentives/commissions`);
-    const commBody = await commRes.json();
+    const commRes = await testRequest({
+      path: '/api/incentives/commissions',
+      method: 'GET'
+    });
 
-    if (!commBody.success) {
-      throw new Error(`Failed to fetch commissions: ${JSON.stringify(commBody)}`);
+    if (!commRes.data.success) {
+      throw new Error(`Failed to fetch commissions: ${JSON.stringify(commRes.data)}`);
     }
 
-    const { summary, employees, unassignedInvoices } = commBody;
+    const { summary, employees, unassignedInvoices } = commRes.data;
     console.log(`✓ Summary: Total Company Revenue: ₹${summary.totalCompanyRevenue}, Payable Commission: ₹${summary.totalCommissionsPayable}`);
     console.log(`✓ Top Performer: ${summary.topPerformer?.name} (${summary.topPerformer?.employeeId}) - ₹${summary.topPerformer?.commission}`);
 
@@ -74,40 +79,41 @@ async function runTests() {
 
     // CHECK 4: Verify Multi-deal Telecaller & Manager calculation reactive formulas
     console.log('--- CHECK 4: Reactive Calculation Engine Endpoint ---');
-    const telecallerRes = await fetch(`${BASE_URL}/api/incentives/calculate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role: 'TELECALLER', dealsCount: 8 })
-    });
-    const telecallerBody = await telecallerRes.json();
-    if (telecallerBody.result?.calculatedIncentive !== 40000) {
-      throw new Error(`Expected Telecaller 8 deals = ₹40,000, got ${telecallerBody.result?.calculatedIncentive}`);
+    const telecallerRes = await testRequest({
+      path: '/api/incentives/calculate',
+      method: 'POST'
+    }, { role: 'TELECALLER', dealsCount: 8 });
+
+    if (telecallerRes.data.result?.calculatedIncentive !== 40000) {
+      throw new Error(`Expected Telecaller 8 deals = ₹40,000, got ${telecallerRes.data.result?.calculatedIncentive}`);
     }
     console.log('✓ PASS: Telecaller 8 deals @ ₹5,000 = ₹40,000 verified.');
 
-    const managerRes = await fetch(`${BASE_URL}/api/incentives/calculate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        role: 'MANAGER',
-        monthlySalary: 52000,
-        eligibleRevenue: 0,
-        teamRevenue: 4000000,
-        executiveSalaries: 1100000
-      })
+    const managerRes = await testRequest({
+      path: '/api/incentives/calculate',
+      method: 'POST'
+    }, {
+      role: 'MANAGER',
+      monthlySalary: 52000,
+      eligibleRevenue: 0,
+      teamRevenue: 4000000,
+      executiveSalaries: 1100000
     });
-    const managerBody = await managerRes.json();
-    if (managerBody.result?.calculatedIncentive !== 145000) {
-      throw new Error(`Expected Manager team incentive ₹1,45,000, got ${managerBody.result?.calculatedIncentive}`);
+
+    if (managerRes.data.result?.calculatedIncentive !== 145000) {
+      throw new Error(`Expected Manager team incentive ₹1,45,000, got ${managerRes.data.result?.calculatedIncentive}`);
     }
     console.log('✓ PASS: Manager 5% team override formula verified (₹1,45,000).\n');
 
+    await closeTestServer();
+
     console.log('============================================================');
-    console.log(' ALL INVOICE ATTRIBUTION & COMMISSION CHECKS PASSED (4/4)');
+    console.log(' ALL INVOICE ATTRIBUTION & COMMISSION CHECKS PASSED (4/4) [SANDBOX TEST DB]');
     console.log('============================================================\n');
     process.exit(0);
   } catch (err) {
     console.error('✗ TEST FAILED:', err);
+    await closeTestServer();
     process.exit(1);
   }
 }

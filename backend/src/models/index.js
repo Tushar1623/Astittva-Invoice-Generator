@@ -10,7 +10,6 @@ const teamModels = require('../team/models');
 
 module.exports = {
   Invoice,
-  Counter,
   InvoiceImport,
   CompanySettings,
   IncentivePolicy,
@@ -18,5 +17,7 @@ module.exports = {
   AuditLog,
   User,
   team: teamModels,
-  ...teamModels
+  ...teamModels,
+  Counter, // Retain Invoice Counter as primary Counter
+  TeamCounter: teamModels.Counter
 };

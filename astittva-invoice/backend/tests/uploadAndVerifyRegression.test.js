@@ -1,3 +1,8 @@
+process.env.NODE_ENV = 'test';
+process.env.IS_TEST = 'true';
+process.env.DB_NAME = 'astittva_invoice_test_db';
+process.env.TEST_DB_NAME = 'astittva_invoice_test_db';
+
 /**
  * Regression Test: Upload and Verify Receipt Flow
  * Verifies that receipt uploads and verification never throw "insertRes is not defined"

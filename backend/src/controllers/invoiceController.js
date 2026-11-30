@@ -9,6 +9,7 @@ const {
 } = require('../services/counterService');
 const { calculateFinancials } = require('../services/calculationService');
 const { logAuditAction } = require('../services/auditService');
+const { isBaselineHistorical } = require('../services/baselineProtection');
 const { 
   getBankAccountById, 
   getDefaultBankAccount, 
@@ -368,6 +369,19 @@ async function updateInvoice(req, res) {
       return res.status(404).json({ success: false, error: 'Invoice not found.' });
     }
 
+    // Historical baseline invoice protection: do not allow altering serial, month, year
+    if (isBaselineHistorical(existing)) {
+      if (data.serialNumber && Number(data.serialNumber) !== Number(existing.serialNumber)) {
+        return res.status(403).json({ success: false, error: 'Cannot modify serial number of baseline historical invoice.' });
+      }
+      if (data.month && Number(data.month) !== Number(existing.month)) {
+        return res.status(403).json({ success: false, error: 'Cannot modify month of baseline historical invoice.' });
+      }
+      if (data.year && Number(data.year) !== Number(existing.year)) {
+        return res.status(403).json({ success: false, error: 'Cannot modify year of baseline historical invoice.' });
+      }
+    }
+
     // Check for invoice number uniqueness if modified
     if (data.invoiceNumber && data.invoiceNumber !== existing.invoiceNumber) {
       const isUsed = await isInvoiceNumberUsed(data.invoiceNumber, existing._id);
@@ -480,6 +494,13 @@ async function trashInvoice(req, res) {
       return res.status(404).json({ success: false, error: 'Invoice not found.' });
     }
 
+    if (isBaselineHistorical(existing)) {
+      return res.status(403).json({
+        success: false,
+        error: `Historical baseline invoice (${existing.invoiceNumber}) is permanently protected and cannot be moved to trash.`
+      });
+    }
+
     await invoices.updateOne(
       { _id: existing._id },
       { $set: { status: 'trash', deletedAt: new Date() } }
@@ -555,6 +576,13 @@ async function permanentDeleteInvoice(req, res) {
     const existing = await invoices.findOne(query);
     if (!existing) {
       return res.status(404).json({ success: false, error: 'Invoice not found.' });
+    }
+
+    if (isBaselineHistorical(existing)) {
+      return res.status(403).json({
+        success: false,
+        error: `Historical baseline invoice (${existing.invoiceNumber}) is permanently protected and cannot be deleted.`
+      });
     }
 
     // Count all active / total retained invoices

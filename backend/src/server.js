@@ -89,6 +89,9 @@ async function startServer() {
   }
 }
 
-startServer();
+if (require.main === module) {
+  startServer();
+}
 
+app.startServer = startServer;
 module.exports = app;
