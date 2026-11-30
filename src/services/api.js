@@ -99,8 +99,9 @@ export const api = {
     return json;
   },
 
-  async trashInvoice(id) {
-    const res = await fetchWithTimeout(`${getBaseUrl()}/invoices/${id}/trash`, {
+  async trashInvoice(idOrInv) {
+    const id = (idOrInv && typeof idOrInv === 'object') ? (idOrInv._id || idOrInv.id) : idOrInv;
+    const res = await fetchWithTimeout(`${getBaseUrl()}/invoices/${encodeURIComponent(String(id || '').trim())}/trash`, {
       method: 'POST',
       headers: getAuthHeaders()
     });
@@ -109,8 +110,9 @@ export const api = {
     return json;
   },
 
-  async restoreInvoice(id) {
-    const res = await fetchWithTimeout(`${getBaseUrl()}/invoices/${id}/restore`, {
+  async restoreInvoice(idOrInv) {
+    const id = (idOrInv && typeof idOrInv === 'object') ? (idOrInv._id || idOrInv.id) : idOrInv;
+    const res = await fetchWithTimeout(`${getBaseUrl()}/invoices/${encodeURIComponent(String(id || '').trim())}/restore`, {
       method: 'POST',
       headers: getAuthHeaders()
     });
@@ -119,14 +121,19 @@ export const api = {
     return json;
   },
 
-  async permanentDeleteInvoice(id) {
-    const res = await fetchWithTimeout(`${getBaseUrl()}/invoices/${id}`, {
+  async permanentDeleteInvoice(idOrInv) {
+    const id = (idOrInv && typeof idOrInv === 'object') ? (idOrInv._id || idOrInv.id) : idOrInv;
+    const res = await fetchWithTimeout(`${getBaseUrl()}/invoices/${encodeURIComponent(String(id || '').trim())}`, {
       method: 'DELETE',
       headers: getAuthHeaders()
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'Failed to delete invoice');
     return json;
+  },
+
+  async deleteInvoice(idOrInv) {
+    return this.trashInvoice(idOrInv);
   },
 
   // Historical Receipts & Imports API

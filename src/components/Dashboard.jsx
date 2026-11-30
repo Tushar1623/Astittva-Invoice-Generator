@@ -453,7 +453,7 @@ export default function Dashboard({
                         </button>
 
                         <button
-                          onClick={() => onDeleteInvoice(inv)}
+                          onClick={() => onDeleteInvoice(inv._id || inv.id || inv)}
                           className="btn-icon-only"
                           title="Move to Trash"
                           style={{ padding: '0.5rem' }}

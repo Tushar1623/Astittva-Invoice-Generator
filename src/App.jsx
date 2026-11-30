@@ -149,19 +149,33 @@ export default function App() {
   };
 
   // Move Invoice to Trash
-  const handleTrashInvoice = async (id) => {
-    const target = invoices.find(i => (i._id === id || i.id === id));
-    const num = target ? target.invoiceNumber : 'this invoice';
-    if (!window.confirm(`Move invoice ${num} to Trash?`)) return;
+  const handleTrashInvoice = async (targetOrId) => {
+    const id = (targetOrId && typeof targetOrId === 'object') 
+      ? (targetOrId._id || targetOrId.id) 
+      : targetOrId;
+
+    const target = (targetOrId && typeof targetOrId === 'object' && targetOrId.invoiceNumber)
+      ? targetOrId
+      : (invoices.find(i => (i._id === id || i.id === id)) || null);
+
+    const num = target?.invoiceNumber || (typeof targetOrId === 'object' ? targetOrId.invoiceNumber : null) || 'this invoice';
+
+    if (!window.confirm(`Move invoice "${num}" to Trash?\n\nYou can restore it anytime from the Trash bin.`)) return;
 
     try {
-      await api.trashInvoice(id);
-      await loadInvoicesFromBackend();
+      // Optimistically remove from state so the invoice immediately disappears from the view
+      if (id) {
+        setInvoices(prev => prev.filter(i => (i._id !== id && i.id !== id)));
+      }
       if (selectedInvoice?._id === id || selectedInvoice?.id === id) {
         setSelectedInvoice(null);
       }
-      showToast(`Invoice ${num} moved to Trash. You can restore it from Trash.`);
+
+      const res = await api.trashInvoice(id);
+      await loadInvoicesFromBackend();
+      showToast(res.message || `Invoice ${num} moved to Trash. You can restore it from Trash.`);
     } catch (err) {
+      await loadInvoicesFromBackend();
       showToast(err.message, 'error');
     }
   };

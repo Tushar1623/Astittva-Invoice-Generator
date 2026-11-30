@@ -95,6 +95,32 @@ function ensureInvoiceBankDetails(inv) {
 }
 
 /**
+ * Safely build an invoice lookup query matching ObjectId, string id, invoiceNumber, or displayInvoiceNumber.
+ */
+function buildInvoiceLookupQuery(idParam) {
+  const clean = (idParam || '').trim();
+  const orConditions = [];
+
+  if (ObjectId.isValid(clean) && String(new ObjectId(clean)) === clean) {
+    orConditions.push({ _id: new ObjectId(clean) });
+  }
+  orConditions.push({ _id: clean });
+  orConditions.push({ id: clean });
+  orConditions.push({ invoiceNumber: clean });
+  orConditions.push({ displayInvoiceNumber: clean });
+
+  try {
+    const decoded = decodeURIComponent(clean);
+    if (decoded && decoded !== clean) {
+      orConditions.push({ invoiceNumber: decoded });
+      orConditions.push({ displayInvoiceNumber: decoded });
+    }
+  } catch {}
+
+  return { $or: orConditions };
+}
+
+/**
  * List invoices with filtering, searching, and pagination.
  */
 async function getInvoices(req, res) {
@@ -164,13 +190,7 @@ async function getInvoiceById(req, res) {
   try {
     const { id } = req.params;
     const invoices = getInvoicesCollection();
-
-    let query;
-    try {
-      query = { $or: [{ _id: new ObjectId(id) }, { id: id }, { invoiceNumber: id }] };
-    } catch {
-      query = { $or: [{ id: id }, { invoiceNumber: id }] };
-    }
+    const query = buildInvoiceLookupQuery(id);
 
     const invoice = await invoices.findOne(query);
     if (!invoice) {
@@ -341,13 +361,7 @@ async function updateInvoice(req, res) {
     const { id } = req.params;
     const data = req.body;
     const invoices = getInvoicesCollection();
-
-    let query;
-    try {
-      query = { $or: [{ _id: new ObjectId(id) }, { id: id }, { _id: id }] };
-    } catch {
-      query = { $or: [{ id: id }, { _id: id }] };
-    }
+    const query = buildInvoiceLookupQuery(id);
 
     const existing = await invoices.findOne(query);
     if (!existing) {
@@ -459,13 +473,7 @@ async function trashInvoice(req, res) {
   try {
     const { id } = req.params;
     const invoices = getInvoicesCollection();
-
-    let query;
-    try {
-      query = { $or: [{ _id: new ObjectId(id) }, { id: id }] };
-    } catch {
-      query = { id: id };
-    }
+    const query = buildInvoiceLookupQuery(id);
 
     const existing = await invoices.findOne(query);
     if (!existing) {
@@ -502,13 +510,7 @@ async function restoreInvoice(req, res) {
   try {
     const { id } = req.params;
     const invoices = getInvoicesCollection();
-
-    let query;
-    try {
-      query = { $or: [{ _id: new ObjectId(id) }, { id: id }] };
-    } catch {
-      query = { id: id };
-    }
+    const query = buildInvoiceLookupQuery(id);
 
     const existing = await invoices.findOne(query);
     if (!existing) {
@@ -548,13 +550,7 @@ async function permanentDeleteInvoice(req, res) {
   try {
     const { id } = req.params;
     const invoices = getInvoicesCollection();
-
-    let query;
-    try {
-      query = { $or: [{ _id: new ObjectId(id) }, { id: id }] };
-    } catch {
-      query = { id: id };
-    }
+    const query = buildInvoiceLookupQuery(id);
 
     const existing = await invoices.findOne(query);
     if (!existing) {
@@ -566,7 +562,7 @@ async function permanentDeleteInvoice(req, res) {
     const allCount = await invoices.countDocuments();
 
     // Enforcement: If removing this record brings total below 2, block deletion!
-    if (totalCount <= 2 || allCount <= 2) {
+    if (allCount <= 2 || (existing.status !== 'trash' && totalCount <= 2)) {
       return res.status(403).json({
         success: false,
         error: `Deletion protection active: The system requires a minimum of 2 retained invoice records in the database. Current record count: ${allCount}. Permanent deletion blocked.`

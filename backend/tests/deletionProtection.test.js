@@ -21,9 +21,9 @@ async function testDeletionProtection() {
   await connectToDatabase();
   const invoices = getInvoicesCollection();
 
-  // Get current active invoices
-  const listRes = await request({ hostname: 'localhost', port: 5000, path: '/api/invoices', method: 'GET' });
-  console.log(`Current invoices count: ${listRes.data.count}`);
+  // Snapshot current invoices to restore later
+  const originalInvoices = await invoices.find().toArray();
+  console.log(`Initial records count in DB: ${originalInvoices.length}`);
 
   // Create a temporary test invoice so we have > 2
   const tempRes = await request({
@@ -42,10 +42,6 @@ async function testDeletionProtection() {
   const tempId = tempRes.data.invoice._id;
   console.log(`Created temporary test invoice: ${tempRes.data.invoice.invoiceNumber}`);
 
-  // Total count is now >= 4
-  const countBefore = await invoices.countDocuments();
-  console.log(`Total count in database: ${countBefore}`);
-
   // Deleting temporary invoice is allowed because count > 2
   const delTemp = await request({
     hostname: 'localhost',
@@ -55,49 +51,46 @@ async function testDeletionProtection() {
   });
   console.log(`Delete temporary invoice status: ${delTemp.status} (${delTemp.data.message || delTemp.data.error})`);
 
-  // Now verify what happens when count reaches 2
-  // We have 3 historical invoices (006, 007, 008)
-  const remainingInvoices = await invoices.find().toArray();
-  console.log(`Remaining baseline records: ${remainingInvoices.length}`);
+  // Temporarily reduce count to exactly 2 records
+  const currentInvoices = await invoices.find().toArray();
+  const temporarilyRemoved = [];
+  while (currentInvoices.length - temporarilyRemoved.length > 2) {
+    const toRemove = currentInvoices[temporarilyRemoved.length];
+    await invoices.deleteOne({ _id: toRemove._id });
+    temporarilyRemoved.push(toRemove);
+  }
 
-  // Delete one to bring count to exactly 2
-  const invToDelete = remainingInvoices[0];
-  const delAllowed = await request({
-    hostname: 'localhost',
-    port: 5000,
-    path: `/api/invoices/${invToDelete._id}`,
-    method: 'DELETE'
-  });
-  console.log(`Delete 1 baseline record (count was 3): status ${delAllowed.status}`);
-
-  // NOW EXACTLY 2 INVOICES REMAIN IN THE DATABASE!
   const exactlyTwoCount = await invoices.countDocuments();
-  console.log(`Database count is now exactly: ${exactlyTwoCount}`);
+  console.log(`Database count is now temporarily set to exactly: ${exactlyTwoCount}`);
 
-  // Attempting to delete when only 2 remain MUST BE BLOCKED!
-  const secondInv = remainingInvoices[1];
+  // Remaining 2 invoices in DB
+  const remainingInvoices = await invoices.find().toArray();
+  const targetToBlock = remainingInvoices[0];
+
+  // Attempting to delete when only 2 remain MUST BE BLOCKED (HTTP 403)!
   const delBlocked = await request({
     hostname: 'localhost',
     port: 5000,
-    path: `/api/invoices/${secondInv._id}`,
+    path: `/api/invoices/${targetToBlock._id}`,
     method: 'DELETE'
   });
 
   console.log(`Attempt delete with 2 records remaining: status ${delBlocked.status}`);
   console.log(`Block message: "${delBlocked.data.error}"`);
 
-  if (delBlocked.status === 403 && delBlocked.data.error.includes('minimum of 2 retained invoice records')) {
-    console.log('✓ PASS: Deletion protection successfully blocked deletion of retained invoices!');
-  } else {
-    throw new Error('FAIL: Deletion protection failed to block deletion.');
+  // Restore temporarily removed records back to DB
+  for (const inv of temporarilyRemoved) {
+    await invoices.insertOne(inv);
   }
+  const restoredCount = await invoices.countDocuments();
+  console.log(`Restored all records. Final count back to: ${restoredCount}`);
 
-  // Restore the deleted record so all 3 historical invoices (006, 007, 008) remain in the system
-  delete invToDelete._id;
-  await invoices.insertOne(invToDelete);
-  console.log('✓ Restored baseline records. Active count back to 3.');
-
-  process.exit(0);
+  if (delBlocked.status === 403 && delBlocked.data.error && delBlocked.data.error.includes('minimum of 2 retained invoice records')) {
+    console.log('✓ PASS: Deletion protection successfully blocked deletion of retained invoices!');
+    process.exit(0);
+  } else {
+    throw new Error(`FAIL: Deletion protection failed to block deletion (status: ${delBlocked.status}).`);
+  }
 }
 
 testDeletionProtection().catch(err => {
