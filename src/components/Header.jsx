@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   PlusCircle, 
@@ -35,22 +35,60 @@ export default function Header({
   onLogout = null
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const drawerRef = useRef(null);
+  const toggleBtnRef = useRef(null);
 
-  // Lock background scroll when mobile drawer is open & add ESC key dismiss
+  // Close mobile drawer automatically on any route/module/tab change
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-      const handleKeyDown = (e) => {
-        if (e.key === 'Escape') setMobileMenuOpen(false);
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => {
-        document.body.style.overflow = '';
-        window.removeEventListener('keydown', handleKeyDown);
-      };
-    } else {
+    setMobileMenuOpen(false);
+  }, [activeModule, activeTab, currentTeamSubPage]);
+
+  // Lock background scroll, trap focus inside mobile drawer, & handle ESC key
+  useEffect(() => {
+    if (!mobileMenuOpen) {
       document.body.style.overflow = '';
+      return;
     }
+
+    document.body.style.overflow = 'hidden';
+    const focusTimer = setTimeout(() => {
+      const closeBtn = drawerRef.current?.querySelector('[aria-label="Close menu"]');
+      closeBtn?.focus();
+    }, 10);
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMobileMenuOpen(false);
+        toggleBtnRef.current?.focus();
+        return;
+      }
+
+      if (e.key === 'Tab' && drawerRef.current) {
+        const focusable = Array.from(
+          drawerRef.current.querySelectorAll(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileMenuOpen]);
 
   const handleSelectModule = (mod, subpage = null) => {
@@ -185,6 +223,7 @@ export default function Header({
                   onClick={onLogout}
                   className="user-logout-btn"
                   title="Sign Out of Astittva System"
+                  aria-label="Sign Out of Astittva System"
                 >
                   <LogOut size={15} />
                 </button>
@@ -208,9 +247,12 @@ export default function Header({
           )}
 
           <button
+            ref={toggleBtnRef}
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="header-mobile-toggle"
             aria-label="Toggle Navigation Menu"
+            aria-expanded={mobileMenuOpen}
             title="Menu"
           >
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -276,7 +318,7 @@ export default function Header({
             className="mobile-drawer-overlay" 
             onClick={() => setMobileMenuOpen(false)} 
           />
-          <div className="mobile-drawer" role="dialog" aria-modal="true">
+          <div ref={drawerRef} className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigation Menu">
             {/* Drawer Header */}
             <div className="mobile-drawer-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>

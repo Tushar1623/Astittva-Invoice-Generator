@@ -257,8 +257,10 @@ export default function InvoiceHistory({
                           {inv.invoiceNumber}
                         </span>
                         <button
+                          type="button"
                           onClick={(e) => handleCopyNumber(inv.invoiceNumber, e)}
                           title="Copy Invoice Number"
+                          aria-label={`Copy invoice number ${inv.invoiceNumber}`}
                           style={{
                             background: 'none',
                             border: 'none',
@@ -326,33 +328,41 @@ export default function InvoiceHistory({
                       <div style={{ display: 'flex', justifyContent: 'center' }}>
                         <div className="action-buttons-group">
                           <button
+                            type="button"
                             onClick={() => onViewInvoice(inv)}
                             className="action-btn view"
                             title="Preview & Print A4 PDF"
+                            aria-label={`Preview invoice ${inv.invoiceNumber}`}
                           >
                             <Eye size={15} />
                           </button>
 
                           <button
+                            type="button"
                             onClick={() => onEditInvoice(inv)}
                             className="action-btn edit"
                             title="Edit Invoice"
+                            aria-label={`Edit invoice ${inv.invoiceNumber}`}
                           >
                             <Edit3 size={15} />
                           </button>
 
                           <button
+                            type="button"
                             onClick={() => onDuplicateInvoice(inv)}
                             className="action-btn duplicate"
                             title="Duplicate as New Invoice"
+                            aria-label={`Duplicate invoice ${inv.invoiceNumber}`}
                           >
                             <Copy size={15} />
                           </button>
 
                           <button
+                            type="button"
                             onClick={() => onDeleteInvoice(inv._id || inv.id || inv)}
                             className="action-btn delete"
                             title="Move to Trash"
+                            aria-label={`Move invoice ${inv.invoiceNumber} to Trash`}
                           >
                             <Trash2 size={15} />
                           </button>

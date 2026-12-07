@@ -301,7 +301,9 @@ export default function Dashboard({
               />
               {searchTerm && (
                 <button 
+                  type="button"
                   onClick={() => setSearchTerm('')} 
+                  aria-label="Clear search"
                   style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--slate-400)' }}
                 >
                   <X size={14} />
@@ -398,8 +400,10 @@ export default function Dashboard({
                           {inv.invoiceNumber}
                         </span>
                         <button
+                          type="button"
                           onClick={(e) => handleCopyNumber(inv.invoiceNumber, e)}
                           title="Copy Invoice Number"
+                          aria-label={`Copy invoice number ${inv.invoiceNumber}`}
                           style={{
                             background: 'none',
                             border: 'none',
@@ -483,33 +487,41 @@ export default function Dashboard({
                       <div style={{ display: 'flex', justifyContent: 'center' }}>
                         <div className="action-buttons-group">
                           <button
+                            type="button"
                             onClick={() => onViewInvoice(inv)}
                             className="action-btn view"
                             title="Preview & Print A4 Invoice"
+                            aria-label={`Preview invoice ${inv.invoiceNumber}`}
                           >
                             <Eye size={15} />
                           </button>
 
                           <button
+                            type="button"
                             onClick={() => onEditInvoice(inv)}
                             className="action-btn edit"
                             title="Edit Invoice Details"
+                            aria-label={`Edit invoice ${inv.invoiceNumber}`}
                           >
                             <Edit3 size={15} />
                           </button>
 
                           <button
+                            type="button"
                             onClick={() => onDuplicateInvoice(inv)}
                             className="action-btn duplicate"
                             title="Clone / Duplicate as New Invoice"
+                            aria-label={`Duplicate invoice ${inv.invoiceNumber}`}
                           >
                             <Copy size={15} />
                           </button>
 
                           <button
+                            type="button"
                             onClick={() => onDeleteInvoice(inv._id || inv.id || inv)}
                             className="action-btn delete"
                             title="Move to Trash"
+                            aria-label={`Move invoice ${inv.invoiceNumber} to Trash`}
                           >
                             <Trash2 size={15} />
                           </button>
