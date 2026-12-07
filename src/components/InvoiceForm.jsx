@@ -473,48 +473,29 @@ export default function InvoiceForm({
   };
 
   return (
-    <div className="invoice-form-container" style={{ maxWidth: '1080px', margin: '0 auto' }}>
+    <div className="invoice-form-container">
       {/* Form Page Header */}
-      <div className="card" style={{ padding: '1.5rem 1.75rem', marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
+      <div className="card form-header-card">
+        <div className="form-header-row">
           <div>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--slate-900)', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <h2 className="form-header-title">
               <FileText size={22} color="var(--gold-600)" />
               <span>{isEditing ? `Edit Invoice: ${formData.invoiceNumber}` : 'Create New Tax Invoice'}</span>
             </h2>
-            <p style={{ fontSize: '0.88rem', color: 'var(--slate-600)', marginTop: '0.25rem' }}>
+            <p className="form-header-subtitle">
               Reference previous bill and enter or customize client name and invoice number: <code>Client Name + XXX/MM/YY</code>.
             </p>
           </div>
 
-          <div style={{
-            background: 'linear-gradient(135deg, #fefce8 0%, #fef3c7 100%)',
-            border: '2px solid #f59e0b',
-            borderRadius: '12px',
-            padding: '0.75rem 1.25rem',
-            boxShadow: '0 3px 12px rgba(245, 158, 11, 0.15)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.85rem'
-          }}>
-            <div style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '9px',
-              background: '#d97706',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
-            }}>
+          <div className="previous-bill-card">
+            <div className="previous-bill-icon">
               <FileText size={20} />
             </div>
             <div>
-              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#92400e', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <div className="previous-bill-label">
                 Previous Created Bill
               </div>
-              <div className="font-mono" style={{ fontSize: '1.1rem', fontWeight: 800, color: '#78350f', letterSpacing: '-0.01em', marginTop: '0.1rem' }}>
+              <div className="font-mono previous-bill-value">
                 {previousBill || computePreviousBill(lastInvoice) || 'No previous bill'}
               </div>
             </div>
@@ -523,9 +504,9 @@ export default function InvoiceForm({
       </div>
 
       {/* Sticky Section Quick Jump Navigation */}
-      <div className="form-sticky-nav">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--slate-500)', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: '0.2rem' }}>
+      <nav className="form-sticky-nav" aria-label="Invoice form sections">
+        <div className="form-jump-pills-row">
+          <span className="form-jump-label">
             Jump To:
           </span>
           <button
@@ -569,7 +550,7 @@ export default function InvoiceForm({
             Invoice Total: <strong className="font-mono" style={{ color: 'var(--slate-900)', fontSize: '0.96rem' }}>₹ {formatINR(calculation.finalTotal)}</strong>
           </span>
         </div>
-      </div>
+      </nav>
 
       <form onSubmit={handleSubmit} noValidate>
         {/* SECTION 1: INVOICE & SUPPLY DETAILS */}
@@ -581,14 +562,14 @@ export default function InvoiceForm({
 
           <div className="form-grid">
             {/* Invoice Number */}
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <div className="form-group col-span-2">
               <label className="form-label required">
                 <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--slate-900)' }}>Invoice Number</span>
                 <span style={{ fontSize: '0.78rem', color: '#b48528', fontWeight: 700, textTransform: 'none' }}>
                   (Manually enter or edit: Client Name XXX/MM/YY)
                 </span>
               </label>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'stretch' }}>
+              <div className="form-invoice-num-row">
                 <input
                   ref={(el) => { fieldRefs.current.invoiceNumber = el; }}
                   type="text"
@@ -605,24 +586,14 @@ export default function InvoiceForm({
                     }));
                   }}
                   placeholder="e.g. Client Name 009/11/26"
-                  className={`form-input font-mono ${fieldErrors.invoiceNumber ? 'is-invalid' : ''}`}
-                  style={{
-                    fontSize: '1.1rem',
-                    fontWeight: 800,
-                    letterSpacing: '0.02em',
-                    backgroundColor: '#ffffff',
-                    color: 'var(--slate-900)',
-                    border: '2px solid var(--slate-300)',
-                    padding: '0.75rem 1rem'
-                  }}
+                  className={`form-input font-mono form-invoice-num-input ${fieldErrors.invoiceNumber ? 'is-invalid' : ''}`}
                   title="Manually enter or edit the client name and invoice number."
                 />
                 <button
                   type="button"
                   onClick={handleManualRegenerate}
-                  className="btn btn-secondary"
+                  className="btn btn-secondary form-next-num-btn"
                   title="Auto-fill next sequential number"
-                  style={{ padding: '0.65rem 1.15rem', display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700, whiteSpace: 'nowrap' }}
                 >
                   <RefreshCw size={15} className={loadingNumber ? 'spin' : ''} />
                   <span>Next Number</span>
@@ -889,12 +860,12 @@ export default function InvoiceForm({
             </div>
 
             {/* Team / Sales Member (from Team Management System) */}
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
-              <label className="form-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="form-group col-span-2">
+              <label className="form-label form-label-row">
                 <span style={{ fontWeight: 700, color: 'var(--slate-900)' }}>
                   Team Member Attribution (Sales &amp; Incentive Policy)
                 </span>
-                <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 600 }}>
+                <span className="form-team-hint">
                   Linked to CTC Commission &amp; Slabs
                 </span>
               </label>
@@ -908,12 +879,7 @@ export default function InvoiceForm({
                     teamEmployeeName: chosen ? chosen.name : '',
                   });
                 }}
-                className="form-input"
-                style={{
-                  borderColor: formData.teamEmployeeId ? '#22c55e' : undefined,
-                  backgroundColor: formData.teamEmployeeId ? '#f0fdf4' : undefined,
-                  fontWeight: 600
-                }}
+                className={`form-input form-team-select ${formData.teamEmployeeId ? 'assigned' : ''}`}
               >
                 <option value="">-- Unassigned (No team member credited) --</option>
                 {teamEmployees.map((emp) => (
@@ -932,79 +898,36 @@ export default function InvoiceForm({
                 const invoiceBrokerage = Number(formData.pricePerUnit || 0) * Number(formData.quantity || 1);
                 const ctcPercent = halfCtc > 0 ? ((invoiceBrokerage / halfCtc) * 100).toFixed(1) : 0;
                 return (
-                  <div style={{
-                    marginTop: '0.65rem',
-                    background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-                    border: '1.5px solid #22c55e',
-                    borderRadius: '10px',
-                    padding: '0.75rem 1rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '0.75rem'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <div style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '50%',
-                        background: '#16a34a',
-                        color: '#ffffff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 800,
-                        fontSize: '0.9rem'
-                      }}>
+                  <div className="team-attribution-card">
+                    <div className="team-attribution-left">
+                      <div className="team-attribution-avatar">
                         {emp.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </div>
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                          <span style={{ fontWeight: 800, color: '#166534', fontSize: '0.92rem' }}>
+                        <div className="team-attribution-badges">
+                          <span className="team-attribution-name">
                             {emp.name}
                           </span>
-                          <span style={{
-                            fontSize: '0.7rem',
-                            background: '#bbf7d0',
-                            color: '#14532d',
-                            padding: '2px 7px',
-                            borderRadius: '999px',
-                            fontWeight: 700
-                          }}>
+                          <span className="team-chip-pill id">
                             {emp.employeeId}
                           </span>
-                          <span style={{
-                            fontSize: '0.7rem',
-                            background: '#dbeafe',
-                            color: '#1e40af',
-                            padding: '2px 7px',
-                            borderRadius: '999px',
-                            fontWeight: 700
-                          }}>
+                          <span className="team-chip-pill role">
                             {emp.designation?.replace('_', ' ')}
                           </span>
                           {emp.divisionName && (
-                            <span style={{
-                              fontSize: '0.7rem',
-                              background: '#fef3c7',
-                              color: '#92400e',
-                              padding: '2px 7px',
-                              borderRadius: '999px',
-                              fontWeight: 700
-                            }}>
+                            <span className="team-chip-pill div">
                               {emp.divisionName}
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: '0.78rem', color: '#15803d', marginTop: '0.2rem' }}>
+                        <div className="team-attribution-ctc">
                           Monthly Salary: ₹{monthly.toLocaleString('en-IN')} · Half-Yearly CTC: ₹{halfCtc.toLocaleString('en-IN')}
                         </div>
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right', fontSize: '0.78rem', color: '#166534' }}>
+                    <div className="team-attribution-right">
                       <div style={{ fontWeight: 700 }}>✓ Credited to Employee's CTC Slabs</div>
-                      <div style={{ color: '#15803d', fontSize: '0.74rem' }}>
+                      <div style={{ fontSize: '0.74rem' }}>
                         Deal Brokerage: ₹{invoiceBrokerage.toLocaleString('en-IN')} {halfCtc > 0 ? `(${ctcPercent}% of Half-Yearly CTC)` : ''}
                       </div>
                     </div>
@@ -1079,19 +1002,11 @@ export default function InvoiceForm({
 
             {/* Calculated Brokerage Pill */}
             <div className="form-group" style={{ justifyContent: 'center' }}>
-              <div style={{
-                background: 'var(--gold-50)',
-                border: '1px solid var(--gold-200)',
-                borderRadius: '8px',
-                padding: '0.65rem 0.85rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center'
-              }}>
-                <span style={{ fontSize: '0.68rem', color: 'var(--gold-700)', fontWeight: 700, textTransform: 'uppercase' }}>
+              <div className="brokerage-auto-pill">
+                <span className="brokerage-auto-label">
                   Auto Calculated Brokerage Fee:
                 </span>
-                <span className="font-mono" style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--gold-800)' }}>
+                <span className="font-mono brokerage-auto-value">
                   ₹ {formatINR(formData.pricePerUnit)}
                 </span>
               </div>
@@ -1321,19 +1236,8 @@ export default function InvoiceForm({
           </div>
 
           {/* Active selection summary pill */}
-          <div style={{
-            background: 'var(--slate-100)',
-            border: '1.5px solid var(--slate-300)',
-            borderRadius: '10px',
-            padding: '0.95rem 1.25rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '0.65rem',
-            fontSize: '0.92rem'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <div className="bank-summary-pill">
+            <div className="bank-summary-left">
               <Landmark size={18} color="var(--gold-600)" />
               <span style={{ color: 'var(--slate-600)', fontWeight: 600 }}>Active on Invoice:</span>
               <strong style={{ color: 'var(--slate-900)', fontSize: '0.98rem' }}>
