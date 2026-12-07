@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Building2, 
   FileText, 
@@ -53,6 +53,98 @@ export default function InvoiceForm({
 
   const [previousBill, setPreviousBill] = useState(() => computePreviousBill(lastInvoice));
   const [teamEmployees, setTeamEmployees] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const fieldRefs = useRef({});
+
+  const clearFieldError = (field) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const validateForm = () => {
+    const errs = {};
+    const gstinRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+    if (!String(formData.invoiceNumber || '').trim()) {
+      errs.invoiceNumber = 'Invoice number is required.';
+    }
+    if (!String(formData.invoiceDate || '').trim()) {
+      errs.invoiceDate = 'Invoice date is required.';
+    }
+    if (!String(formData.placeOfSupply || '').trim()) {
+      errs.placeOfSupply = 'Place of supply is required.';
+    }
+    if (!String(formData.customerName || '').trim()) {
+      errs.customerName = 'Customer / Company name is required.';
+    }
+
+    const gstin = String(formData.customerGstin || '').trim().toUpperCase();
+    if (!gstin) {
+      errs.customerGstin = 'Customer GSTIN is required.';
+    } else if (gstin !== 'URP' && gstin !== 'N/A' && !gstinRegex.test(gstin)) {
+      errs.customerGstin = 'Enter a valid 15-character GSTIN (e.g. 19AABCN7336G1ZC).';
+    }
+
+    if (!String(formData.customerState || '').trim()) {
+      errs.customerState = 'Customer state is required.';
+    }
+    if (!String(formData.billingAddress || '').trim()) {
+      errs.billingAddress = 'Billing address is required.';
+    }
+    if (!String(formData.clientName || '').trim()) {
+      errs.clientName = 'Buyer / Client name is required.';
+    }
+    if (!String(formData.projectName || '').trim()) {
+      errs.projectName = 'Project name is required.';
+    }
+    if (!String(formData.flatNumber || '').trim()) {
+      errs.flatNumber = 'Unit / Flat / Tower is required.';
+    }
+    if (!(Number(formData.cvAmount) > 0)) {
+      errs.cvAmount = 'Consideration Value must be greater than 0.';
+    }
+    if (!(Number(formData.brokeragePercentage) > 0 && Number(formData.brokeragePercentage) <= 100)) {
+      errs.brokeragePercentage = 'Brokerage percentage must be between 0.01% and 100%.';
+    }
+    if (!String(formData.hsnSac || '').trim()) {
+      errs.hsnSac = 'HSN / SAC code is required.';
+    }
+    if (!(Number(formData.quantity) >= 1)) {
+      errs.quantity = 'Quantity must be at least 1.';
+    }
+    if (!(Number(formData.pricePerUnit) > 0)) {
+      errs.pricePerUnit = 'Price per unit must be greater than 0.';
+    }
+    if (Number(formData.cgstRate) < 0 || Number(formData.cgstRate) > 50 || formData.cgstRate === '') {
+      errs.cgstRate = 'CGST rate must be between 0% and 50%.';
+    }
+    if (Number(formData.sgstRate) < 0 || Number(formData.sgstRate) > 50 || formData.sgstRate === '') {
+      errs.sgstRate = 'SGST rate must be between 0% and 50%.';
+    }
+    if (!String(formData.itemDescription || '').trim()) {
+      errs.itemDescription = 'Item description is required.';
+    }
+
+    setFieldErrors(errs);
+    const orderedKeys = [
+      'invoiceNumber', 'invoiceDate', 'placeOfSupply',
+      'customerName', 'customerGstin', 'customerState', 'billingAddress',
+      'clientName', 'projectName', 'flatNumber', 'cvAmount', 'brokeragePercentage',
+      'hsnSac', 'quantity', 'pricePerUnit', 'cgstRate', 'sgstRate', 'itemDescription'
+    ];
+    const firstKey = orderedKeys.find((k) => errs[k]);
+    if (firstKey && fieldRefs.current[firstKey]) {
+      const el = fieldRefs.current[firstKey];
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus();
+      return false;
+    }
+    return Object.keys(errs).length === 0;
+  };
 
   useEffect(() => {
     api.getTeamEmployees()
@@ -292,6 +384,14 @@ export default function InvoiceForm({
       customerGstin: '19AABCN7336G1ZC',
       customerState: '19 – West Bengal'
     }));
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.customerName;
+      delete next.billingAddress;
+      delete next.customerGstin;
+      delete next.customerState;
+      return next;
+    });
   };
 
   const handleManualRegenerate = async () => {
@@ -360,12 +460,14 @@ export default function InvoiceForm({
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!validateForm()) return;
     const fullInvoice = buildCompleteInvoiceObject();
     onSave(fullInvoice);
   };
 
   const handleSaveAndPreview = (e) => {
     e.preventDefault();
+    if (!validateForm()) return;
     const fullInvoice = buildCompleteInvoiceObject();
     onSaveAndPreview(fullInvoice);
   };
@@ -469,7 +571,7 @@ export default function InvoiceForm({
         </div>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         {/* SECTION 1: INVOICE & SUPPLY DETAILS */}
         <div id="sec-invoice-supply" className="card">
           <div className="section-badge-header">
@@ -488,17 +590,22 @@ export default function InvoiceForm({
               </label>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'stretch' }}>
                 <input
+                  ref={(el) => { fieldRefs.current.invoiceNumber = el; }}
                   type="text"
                   required
+                  aria-invalid={Boolean(fieldErrors.invoiceNumber)}
                   value={formData.invoiceNumber || ''}
-                  onChange={(e) => setFormData(prev => ({
-                    ...prev,
-                    invoiceNumber: e.target.value,
-                    isManualInvoiceNumber: true,
-                    autoAllocate: false
-                  }))}
-                  placeholder="e.g. Aparajita Das 009/11/26"
-                  className="form-input font-mono"
+                  onChange={(e) => {
+                    clearFieldError('invoiceNumber');
+                    setFormData(prev => ({
+                      ...prev,
+                      invoiceNumber: e.target.value,
+                      isManualInvoiceNumber: true,
+                      autoAllocate: false
+                    }));
+                  }}
+                  placeholder="e.g. Client Name 009/11/26"
+                  className={`form-input font-mono ${fieldErrors.invoiceNumber ? 'is-invalid' : ''}`}
                   style={{
                     fontSize: '1.1rem',
                     fontWeight: 800,
@@ -521,6 +628,9 @@ export default function InvoiceForm({
                   <span>Next Number</span>
                 </button>
               </div>
+              {fieldErrors.invoiceNumber && (
+                <span className="field-error-text" role="alert">{fieldErrors.invoiceNumber}</span>
+              )}
               <span className="form-helper-text" style={{ color: 'var(--slate-600)', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem', marginTop: '0.3rem' }}>
                 <Sparkles size={14} color="#b48528" />
                 <span>Format: <code>Client Name XXX/MM/YY</code>. You can customize the client name and sequential number directly.</span>
@@ -535,13 +645,21 @@ export default function InvoiceForm({
                   <Calendar size={16} />
                 </span>
                 <input
+                  ref={(el) => { fieldRefs.current.invoiceDate = el; }}
                   type="date"
                   required
+                  aria-invalid={Boolean(fieldErrors.invoiceDate)}
                   value={formData.invoiceDate}
-                  onChange={(e) => setFormData({ ...formData, invoiceDate: e.target.value })}
-                  className="form-input has-icon"
+                  onChange={(e) => {
+                    clearFieldError('invoiceDate');
+                    setFormData({ ...formData, invoiceDate: e.target.value });
+                  }}
+                  className={`form-input has-icon ${fieldErrors.invoiceDate ? 'is-invalid' : ''}`}
                 />
               </div>
+              {fieldErrors.invoiceDate && (
+                <span className="field-error-text" role="alert">{fieldErrors.invoiceDate}</span>
+              )}
             </div>
 
             {/* Place of Supply */}
@@ -552,14 +670,22 @@ export default function InvoiceForm({
                   <MapPin size={16} />
                 </span>
                 <input
+                  ref={(el) => { fieldRefs.current.placeOfSupply = el; }}
                   type="text"
                   required
+                  aria-invalid={Boolean(fieldErrors.placeOfSupply)}
                   value={formData.placeOfSupply}
-                  onChange={(e) => setFormData({ ...formData, placeOfSupply: e.target.value })}
+                  onChange={(e) => {
+                    clearFieldError('placeOfSupply');
+                    setFormData({ ...formData, placeOfSupply: e.target.value });
+                  }}
                   placeholder="19 – West Bengal"
-                  className="form-input has-icon"
+                  className={`form-input has-icon ${fieldErrors.placeOfSupply ? 'is-invalid' : ''}`}
                 />
               </div>
+              {fieldErrors.placeOfSupply && (
+                <span className="field-error-text" role="alert">{fieldErrors.placeOfSupply}</span>
+              )}
             </div>
           </div>
         </div>
@@ -592,15 +718,23 @@ export default function InvoiceForm({
                   <Building2 size={15} />
                 </span>
                 <input
+                  ref={(el) => { fieldRefs.current.customerName = el; }}
                   type="text"
                   required
+                  aria-invalid={Boolean(fieldErrors.customerName)}
                   value={formData.customerName}
-                  onChange={(e) => handleCustomerNameChange(e.target.value)}
+                  onChange={(e) => {
+                    clearFieldError('customerName');
+                    handleCustomerNameChange(e.target.value);
+                  }}
                   placeholder="e.g. NK Realtors Private Limited"
-                  className="form-input has-icon"
+                  className={`form-input has-icon ${fieldErrors.customerName ? 'is-invalid' : ''}`}
                   style={{ fontWeight: 600 }}
                 />
               </div>
+              {fieldErrors.customerName && (
+                <span className="field-error-text" role="alert">{fieldErrors.customerName}</span>
+              )}
             </div>
 
             {/* Customer GSTIN */}
@@ -611,40 +745,64 @@ export default function InvoiceForm({
                   <Hash size={15} />
                 </span>
                 <input
+                  ref={(el) => { fieldRefs.current.customerGstin = el; }}
                   type="text"
                   required
+                  aria-invalid={Boolean(fieldErrors.customerGstin)}
                   value={formData.customerGstin}
-                  onChange={(e) => setFormData({ ...formData, customerGstin: e.target.value.toUpperCase() })}
+                  onChange={(e) => {
+                    clearFieldError('customerGstin');
+                    setFormData({ ...formData, customerGstin: e.target.value.toUpperCase() });
+                  }}
                   placeholder="19AABCN7336G1ZC"
-                  className="form-input has-icon font-mono"
+                  className={`form-input has-icon font-mono ${fieldErrors.customerGstin ? 'is-invalid' : ''}`}
                 />
               </div>
+              {fieldErrors.customerGstin && (
+                <span className="field-error-text" role="alert">{fieldErrors.customerGstin}</span>
+              )}
             </div>
 
             {/* Customer State */}
             <div className="form-group">
               <label className="form-label required">Customer State</label>
               <input
+                ref={(el) => { fieldRefs.current.customerState = el; }}
                 type="text"
                 required
+                aria-invalid={Boolean(fieldErrors.customerState)}
                 value={formData.customerState}
-                onChange={(e) => setFormData({ ...formData, customerState: e.target.value })}
+                onChange={(e) => {
+                  clearFieldError('customerState');
+                  setFormData({ ...formData, customerState: e.target.value });
+                }}
                 placeholder="19 – West Bengal"
-                className="form-input"
+                className={`form-input ${fieldErrors.customerState ? 'is-invalid' : ''}`}
               />
+              {fieldErrors.customerState && (
+                <span className="field-error-text" role="alert">{fieldErrors.customerState}</span>
+              )}
             </div>
 
             {/* Billing Address */}
             <div className="form-group col-span-full">
               <label className="form-label required">Billing Address</label>
               <textarea
+                ref={(el) => { fieldRefs.current.billingAddress = el; }}
                 rows={2}
                 required
+                aria-invalid={Boolean(fieldErrors.billingAddress)}
                 value={formData.billingAddress}
-                onChange={(e) => setFormData({ ...formData, billingAddress: e.target.value })}
+                onChange={(e) => {
+                  clearFieldError('billingAddress');
+                  setFormData({ ...formData, billingAddress: e.target.value });
+                }}
                 placeholder="DN-52, PS Srijan Tech Park, Salt Lake, Sector V, Kolkata:-700091, West Bengal"
-                className="form-textarea"
+                className={`form-textarea ${fieldErrors.billingAddress ? 'is-invalid' : ''}`}
               />
+              {fieldErrors.billingAddress && (
+                <span className="field-error-text" role="alert">{fieldErrors.billingAddress}</span>
+              )}
             </div>
           </div>
         </div>
@@ -665,14 +823,22 @@ export default function InvoiceForm({
                   <User size={15} />
                 </span>
                 <input
+                  ref={(el) => { fieldRefs.current.clientName = el; }}
                   type="text"
                   required
+                  aria-invalid={Boolean(fieldErrors.clientName)}
                   value={formData.clientName}
-                  onChange={(e) => handleClientNameChange(e.target.value)}
-                  placeholder="e.g. Aparajita Das"
-                  className="form-input has-icon"
+                  onChange={(e) => {
+                    clearFieldError('clientName');
+                    handleClientNameChange(e.target.value);
+                  }}
+                  placeholder="e.g. Buyer Full Name"
+                  className={`form-input has-icon ${fieldErrors.clientName ? 'is-invalid' : ''}`}
                 />
               </div>
+              {fieldErrors.clientName && (
+                <span className="field-error-text" role="alert">{fieldErrors.clientName}</span>
+              )}
             </div>
 
             {/* Project Name */}
@@ -683,27 +849,43 @@ export default function InvoiceForm({
                   <Home size={15} />
                 </span>
                 <input
+                  ref={(el) => { fieldRefs.current.projectName = el; }}
                   type="text"
                   required
+                  aria-invalid={Boolean(fieldErrors.projectName)}
                   value={formData.projectName}
-                  onChange={(e) => setFormData({ ...formData, projectName: e.target.value })}
+                  onChange={(e) => {
+                    clearFieldError('projectName');
+                    setFormData({ ...formData, projectName: e.target.value });
+                  }}
                   placeholder="e.g. Vayu"
-                  className="form-input has-icon"
+                  className={`form-input has-icon ${fieldErrors.projectName ? 'is-invalid' : ''}`}
                 />
               </div>
+              {fieldErrors.projectName && (
+                <span className="field-error-text" role="alert">{fieldErrors.projectName}</span>
+              )}
             </div>
 
             {/* Flat / Unit Number */}
             <div className="form-group">
               <label className="form-label required">Unit / Flat / Tower</label>
               <input
+                ref={(el) => { fieldRefs.current.flatNumber = el; }}
                 type="text"
                 required
+                aria-invalid={Boolean(fieldErrors.flatNumber)}
                 value={formData.flatNumber}
-                onChange={(e) => setFormData({ ...formData, flatNumber: e.target.value })}
+                onChange={(e) => {
+                  clearFieldError('flatNumber');
+                  setFormData({ ...formData, flatNumber: e.target.value });
+                }}
                 placeholder="e.g. B12 (or Unit - B12, 2th Floor)"
-                className="form-input"
+                className={`form-input ${fieldErrors.flatNumber ? 'is-invalid' : ''}`}
               />
+              {fieldErrors.flatNumber && (
+                <span className="field-error-text" role="alert">{fieldErrors.flatNumber}</span>
+              )}
             </div>
 
             {/* Team / Sales Member (from Team Management System) */}
@@ -844,16 +1026,25 @@ export default function InvoiceForm({
               <div className="input-with-icon-wrapper">
                 <span className="input-prefix-icon font-mono" style={{ fontWeight: 700 }}>₹</span>
                 <input
+                  ref={(el) => { fieldRefs.current.cvAmount = el; }}
                   type="number"
                   required
                   min="0"
                   step="any"
+                  aria-invalid={Boolean(fieldErrors.cvAmount)}
                   value={formData.cvAmount}
-                  onChange={(e) => handlePropertyPricingChange('cvAmount', e.target.value)}
+                  onChange={(e) => {
+                    clearFieldError('cvAmount');
+                    clearFieldError('pricePerUnit');
+                    handlePropertyPricingChange('cvAmount', e.target.value);
+                  }}
                   placeholder="5172400"
-                  className="form-input has-icon font-mono"
+                  className={`form-input has-icon font-mono ${fieldErrors.cvAmount ? 'is-invalid' : ''}`}
                 />
               </div>
+              {fieldErrors.cvAmount && (
+                <span className="field-error-text" role="alert">{fieldErrors.cvAmount}</span>
+              )}
             </div>
 
             {/* Brokerage Percentage */}
@@ -864,17 +1055,26 @@ export default function InvoiceForm({
                   <Percent size={14} />
                 </span>
                 <input
+                  ref={(el) => { fieldRefs.current.brokeragePercentage = el; }}
                   type="number"
                   required
                   min="0"
                   max="100"
                   step="0.01"
+                  aria-invalid={Boolean(fieldErrors.brokeragePercentage)}
                   value={formData.brokeragePercentage}
-                  onChange={(e) => handlePropertyPricingChange('brokeragePercentage', e.target.value)}
+                  onChange={(e) => {
+                    clearFieldError('brokeragePercentage');
+                    clearFieldError('pricePerUnit');
+                    handlePropertyPricingChange('brokeragePercentage', e.target.value);
+                  }}
                   placeholder="2"
-                  className="form-input has-icon font-mono"
+                  className={`form-input has-icon font-mono ${fieldErrors.brokeragePercentage ? 'is-invalid' : ''}`}
                 />
               </div>
+              {fieldErrors.brokeragePercentage && (
+                <span className="field-error-text" role="alert">{fieldErrors.brokeragePercentage}</span>
+              )}
             </div>
 
             {/* Calculated Brokerage Pill */}
@@ -910,26 +1110,42 @@ export default function InvoiceForm({
             <div className="form-group">
               <label className="form-label required">HSN / SAC Code</label>
               <input
+                ref={(el) => { fieldRefs.current.hsnSac = el; }}
                 type="text"
                 required
+                aria-invalid={Boolean(fieldErrors.hsnSac)}
                 value={formData.hsnSac}
-                onChange={(e) => setFormData({ ...formData, hsnSac: e.target.value })}
+                onChange={(e) => {
+                  clearFieldError('hsnSac');
+                  setFormData({ ...formData, hsnSac: e.target.value });
+                }}
                 placeholder="1164"
-                className="form-input font-mono"
+                className={`form-input font-mono ${fieldErrors.hsnSac ? 'is-invalid' : ''}`}
               />
+              {fieldErrors.hsnSac && (
+                <span className="field-error-text" role="alert">{fieldErrors.hsnSac}</span>
+              )}
             </div>
 
             <div className="form-group">
               <label className="form-label required">Quantity</label>
               <input
+                ref={(el) => { fieldRefs.current.quantity = el; }}
                 type="number"
                 required
                 min="1"
                 step="1"
+                aria-invalid={Boolean(fieldErrors.quantity)}
                 value={formData.quantity}
-                onChange={(e) => setFormData({ ...formData, quantity: Number(e.target.value) })}
-                className="form-input font-mono"
+                onChange={(e) => {
+                  clearFieldError('quantity');
+                  setFormData({ ...formData, quantity: Number(e.target.value) });
+                }}
+                className={`form-input font-mono ${fieldErrors.quantity ? 'is-invalid' : ''}`}
               />
+              {fieldErrors.quantity && (
+                <span className="field-error-text" role="alert">{fieldErrors.quantity}</span>
+              )}
             </div>
 
             <div className="form-group">
@@ -937,44 +1153,68 @@ export default function InvoiceForm({
               <div className="input-with-icon-wrapper">
                 <span className="input-prefix-icon font-mono">₹</span>
                 <input
+                  ref={(el) => { fieldRefs.current.pricePerUnit = el; }}
                   type="number"
                   required
                   min="0"
                   step="any"
+                  aria-invalid={Boolean(fieldErrors.pricePerUnit)}
                   value={formData.pricePerUnit}
-                  onChange={(e) => setFormData({ ...formData, pricePerUnit: Number(e.target.value) })}
-                  className="form-input has-icon font-mono"
+                  onChange={(e) => {
+                    clearFieldError('pricePerUnit');
+                    setFormData({ ...formData, pricePerUnit: Number(e.target.value) });
+                  }}
+                  className={`form-input has-icon font-mono ${fieldErrors.pricePerUnit ? 'is-invalid' : ''}`}
                   style={{ fontWeight: 700 }}
                 />
               </div>
+              {fieldErrors.pricePerUnit && (
+                <span className="field-error-text" role="alert">{fieldErrors.pricePerUnit}</span>
+              )}
             </div>
 
             <div className="form-group">
               <label className="form-label required">CGST Rate (%)</label>
               <input
+                ref={(el) => { fieldRefs.current.cgstRate = el; }}
                 type="number"
                 required
                 min="0"
                 max="50"
                 step="0.5"
+                aria-invalid={Boolean(fieldErrors.cgstRate)}
                 value={formData.cgstRate}
-                onChange={(e) => setFormData({ ...formData, cgstRate: Number(e.target.value) })}
-                className="form-input font-mono"
+                onChange={(e) => {
+                  clearFieldError('cgstRate');
+                  setFormData({ ...formData, cgstRate: Number(e.target.value) });
+                }}
+                className={`form-input font-mono ${fieldErrors.cgstRate ? 'is-invalid' : ''}`}
               />
+              {fieldErrors.cgstRate && (
+                <span className="field-error-text" role="alert">{fieldErrors.cgstRate}</span>
+              )}
             </div>
 
             <div className="form-group">
               <label className="form-label required">SGST Rate (%)</label>
               <input
+                ref={(el) => { fieldRefs.current.sgstRate = el; }}
                 type="number"
                 required
                 min="0"
                 max="50"
                 step="0.5"
+                aria-invalid={Boolean(fieldErrors.sgstRate)}
                 value={formData.sgstRate}
-                onChange={(e) => setFormData({ ...formData, sgstRate: Number(e.target.value) })}
-                className="form-input font-mono"
+                onChange={(e) => {
+                  clearFieldError('sgstRate');
+                  setFormData({ ...formData, sgstRate: Number(e.target.value) });
+                }}
+                className={`form-input font-mono ${fieldErrors.sgstRate ? 'is-invalid' : ''}`}
               />
+              {fieldErrors.sgstRate && (
+                <span className="field-error-text" role="alert">{fieldErrors.sgstRate}</span>
+              )}
             </div>
           </div>
 
@@ -1002,13 +1242,21 @@ export default function InvoiceForm({
               </button>
             </div>
             <textarea
+              ref={(el) => { fieldRefs.current.itemDescription = el; }}
               rows={2}
               required
+              aria-invalid={Boolean(fieldErrors.itemDescription)}
               value={formData.itemDescription}
-              onChange={(e) => setFormData({ ...formData, itemDescription: e.target.value, isCustomDescription: true })}
-              className="form-textarea font-mono"
+              onChange={(e) => {
+                clearFieldError('itemDescription');
+                setFormData({ ...formData, itemDescription: e.target.value, isCustomDescription: true });
+              }}
+              className={`form-textarea font-mono ${fieldErrors.itemDescription ? 'is-invalid' : ''}`}
               style={{ fontSize: '0.82rem' }}
             />
+            {fieldErrors.itemDescription && (
+              <span className="field-error-text" role="alert">{fieldErrors.itemDescription}</span>
+            )}
           </div>
         </div>
 
