@@ -48,7 +48,7 @@ export default function InvoiceForm({
       }
       return lastInv.invoiceNumber;
     }
-    return 'Aparajita Das 008/11/2026';
+    return null;
   };
 
   const [previousBill, setPreviousBill] = useState(() => computePreviousBill(lastInvoice));
@@ -413,7 +413,7 @@ export default function InvoiceForm({
                 Previous Created Bill
               </div>
               <div className="font-mono" style={{ fontSize: '1.1rem', fontWeight: 800, color: '#78350f', letterSpacing: '-0.01em', marginTop: '0.1rem' }}>
-                {previousBill || (lastInvoice ? computePreviousBill(lastInvoice) : 'Aparajita Das 008/11/26')}
+                {previousBill || computePreviousBill(lastInvoice) || 'No previous bill'}
               </div>
             </div>
           </div>

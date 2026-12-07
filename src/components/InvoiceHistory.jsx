@@ -14,17 +14,20 @@ import {
   Building,
   CheckCircle2,
   X,
-  Printer
+  Printer,
+  PlusCircle
 } from 'lucide-react';
 import { formatINR } from '../utils/calculations';
 import { downloadInvoicePDF } from '../utils/pdfGenerator';
 
 export default function InvoiceHistory({ 
   invoices = [], 
+  isLoading = false,
   onViewInvoice, 
   onEditInvoice, 
   onDuplicateInvoice, 
   onDeleteInvoice,
+  onCreateNew,
   onImportBackup,
   onShowToast
 }) {
@@ -169,22 +172,66 @@ export default function InvoiceHistory({
         </div>
 
         {/* Invoices Table */}
-        {filteredInvoices.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--slate-500)' }}>
-            <FileText size={40} style={{ margin: '0 auto 0.75rem', opacity: 0.35 }} />
-            <h4 style={{ fontWeight: 700, color: 'var(--slate-800)', fontSize: '1rem' }}>No Invoice Records Found</h4>
-            <p style={{ fontSize: '0.82rem', marginTop: '0.25rem', maxWidth: '360px', margin: '0.25rem auto 0' }}>
-              {searchTerm ? 'No invoices matched your current search filters.' : 'Generated invoices are permanently recorded and stored here.'}
+        {isLoading && invoices.length === 0 ? (
+          <div className="table-responsive" aria-busy="true" aria-label="Loading invoice records">
+            <table className="modern-table">
+              <thead>
+                <tr>
+                  <th>Invoice No.</th>
+                  <th>Date</th>
+                  <th>Customer (Bill To)</th>
+                  <th>GSTIN</th>
+                  <th>Buyer / Property</th>
+                  <th style={{ textAlign: 'right' }}>Taxable Base</th>
+                  <th style={{ textAlign: 'right' }}>Total (INR)</th>
+                  <th style={{ textAlign: 'center' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[1, 2, 3, 4].map((row) => (
+                  <tr key={row}>
+                    <td><div className="skeleton-line" style={{ width: '90px' }} /></td>
+                    <td><div className="skeleton-line sm" /></td>
+                    <td><div className="skeleton-line" style={{ width: '150px' }} /></td>
+                    <td><div className="skeleton-line sm" /></td>
+                    <td><div className="skeleton-line" style={{ width: '130px' }} /></td>
+                    <td><div className="skeleton-line sm" style={{ marginLeft: 'auto' }} /></td>
+                    <td><div className="skeleton-line sm" style={{ marginLeft: 'auto' }} /></td>
+                    <td><div className="skeleton-line" style={{ width: '100px', margin: '0 auto' }} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : filteredInvoices.length === 0 ? (
+          <div className="empty-state-box">
+            <FileText size={40} className="empty-state-icon" />
+            <h4 className="empty-state-title">No Invoice Records Found</h4>
+            <p className="empty-state-desc">
+              {searchTerm
+                ? 'No invoices matched your current search filters.'
+                : 'Generated invoices are permanently recorded and stored here.'}
             </p>
-            {searchTerm && (
-              <button 
-                onClick={() => setSearchTerm('')}
-                className="btn btn-secondary" 
-                style={{ marginTop: '1rem', fontSize: '0.82rem', padding: '0.4rem 0.85rem' }}
-              >
-                Clear Search Filter
-              </button>
-            )}
+            <div className="empty-state-actions">
+              {searchTerm ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="btn btn-secondary"
+                >
+                  Clear Search Filter
+                </button>
+              ) : onCreateNew && (
+                <button
+                  type="button"
+                  onClick={onCreateNew}
+                  className="btn btn-primary"
+                >
+                  <PlusCircle size={16} />
+                  <span>Create your first invoice</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="table-responsive">

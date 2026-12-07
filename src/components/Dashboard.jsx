@@ -24,6 +24,7 @@ import { formatINR } from '../utils/calculations';
 
 export default function Dashboard({ 
   invoices = [], 
+  isLoading = false,
   companyDetails, 
   onCreateNew, 
   onViewInvoice, 
@@ -310,22 +311,68 @@ export default function Dashboard({
           </div>
         </div>
 
-        {filteredInvoices.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--slate-500)' }}>
-            <FileText size={36} style={{ margin: '0 auto 0.75rem', opacity: 0.35 }} />
-            <h4 style={{ fontWeight: 700, color: 'var(--slate-800)', fontSize: '1rem' }}>No Invoices Match Current Filter</h4>
-            <p style={{ fontSize: '0.84rem', marginTop: '0.25rem' }}>
-              {searchTerm || selectedMonth || selectedYear ? 'Try clearing your search query or month/year filters.' : 'Issue your first invoice to get started.'}
+        {isLoading && invoices.length === 0 ? (
+          <div className="table-responsive" aria-busy="true" aria-label="Loading invoices">
+            <table className="modern-table">
+              <thead>
+                <tr>
+                  <th>Invoice No.</th>
+                  <th>Date</th>
+                  <th>Customer (Bill To)</th>
+                  <th>Buyer &amp; Project</th>
+                  <th style={{ textAlign: 'right' }}>Taxable Base</th>
+                  <th style={{ textAlign: 'right' }}>Total (INR)</th>
+                  <th>Source</th>
+                  <th style={{ textAlign: 'center' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[1, 2, 3, 4].map((row) => (
+                  <tr key={row}>
+                    <td><div className="skeleton-line" style={{ width: '90px' }} /></td>
+                    <td><div className="skeleton-line sm" /></td>
+                    <td><div className="skeleton-line" style={{ width: '160px' }} /></td>
+                    <td><div className="skeleton-line" style={{ width: '130px' }} /></td>
+                    <td><div className="skeleton-line sm" style={{ marginLeft: 'auto' }} /></td>
+                    <td><div className="skeleton-line sm" style={{ marginLeft: 'auto' }} /></td>
+                    <td><div className="skeleton-line sm" /></td>
+                    <td><div className="skeleton-line" style={{ width: '100px', margin: '0 auto' }} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : filteredInvoices.length === 0 ? (
+          <div className="empty-state-box">
+            <FileText size={36} className="empty-state-icon" />
+            <h4 className="empty-state-title">
+              {searchTerm || selectedMonth || selectedYear ? 'No Invoices Match Current Filter' : 'No Invoices Yet'}
+            </h4>
+            <p className="empty-state-desc">
+              {searchTerm || selectedMonth || selectedYear
+                ? 'Try clearing your search query or month/year filters.'
+                : 'Create your first tax invoice to start tracking billing, GST, and commissions.'}
             </p>
-            {(searchTerm || selectedMonth || selectedYear) && (
-              <button
-                onClick={() => { setSearchTerm(''); setSelectedMonth(''); setSelectedYear(''); }}
-                className="btn btn-secondary"
-                style={{ marginTop: '1rem', fontSize: '0.84rem', padding: '0.45rem 1rem', fontWeight: 700 }}
-              >
-                Clear All Filters
-              </button>
-            )}
+            <div className="empty-state-actions">
+              {(searchTerm || selectedMonth || selectedYear) ? (
+                <button
+                  type="button"
+                  onClick={() => { setSearchTerm(''); setSelectedMonth(''); setSelectedYear(''); }}
+                  className="btn btn-secondary"
+                >
+                  Clear All Filters
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onCreateNew}
+                  className="btn btn-primary"
+                >
+                  <PlusCircle size={16} />
+                  <span>Create your first invoice</span>
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="table-responsive">

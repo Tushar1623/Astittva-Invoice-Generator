@@ -13,7 +13,7 @@ import TeamManagement from './components/team/TeamManagement';
 import CommissionDashboard from './components/incentives/CommissionDashboard';
 import { api } from './services/api';
 import { getStoredCompanyDetails, saveCompanyDetails } from './data/companyDetails';
-import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, X, FileText, PlusCircle } from 'lucide-react';
 
 const STORAGE_KEY_INVOICES = 'astittva_invoices';
 
@@ -105,6 +105,7 @@ export default function App() {
   });
 
   const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const [isLoadingInvoices, setIsLoadingInvoices] = useState(true);
 
   // Fetch Invoices and Settings from MongoDB on mount
   useEffect(() => {
@@ -113,6 +114,7 @@ export default function App() {
   }, []);
 
   const loadInvoicesFromBackend = async () => {
+    setIsLoadingInvoices(true);
     try {
       const res = await api.getInvoices();
       if (res.success && res.invoices) {
@@ -121,6 +123,8 @@ export default function App() {
       }
     } catch (err) {
       console.warn('Backend offline or connecting; using LocalStorage cache:', err.message);
+    } finally {
+      setIsLoadingInvoices(false);
     }
   };
 
@@ -299,6 +303,7 @@ export default function App() {
               {activeTab === 'dashboard' && (
                 <Dashboard
                   invoices={invoices}
+                  isLoading={isLoadingInvoices}
                   companyDetails={companyDetails}
                   onCreateNew={handleCreateNew}
                   onViewInvoice={handleViewInvoice}
@@ -327,21 +332,51 @@ export default function App() {
               )}
 
               {activeTab === 'preview' && (
-                <InvoicePreview
-                  invoice={selectedInvoice || invoices[0]}
-                  companyDetails={companyDetails}
-                  onEdit={handleEditInvoice}
-                  onBack={() => setActiveTab('dashboard')}
-                />
+                selectedInvoice ? (
+                  <InvoicePreview
+                    invoice={selectedInvoice}
+                    companyDetails={companyDetails}
+                    onEdit={handleEditInvoice}
+                    onBack={() => setActiveTab('dashboard')}
+                  />
+                ) : (
+                  <div className="card empty-state-box">
+                    <FileText size={44} className="empty-state-icon" />
+                    <h3 className="empty-state-title">No Invoice Selected for Preview</h3>
+                    <p className="empty-state-desc">
+                      Select an invoice from your records to preview or download its A4 PDF, or create a new invoice.
+                    </p>
+                    <div className="empty-state-actions">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('history')}
+                        className="btn btn-secondary"
+                      >
+                        <FileText size={16} />
+                        <span>Go to invoices</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCreateNew}
+                        className="btn btn-primary"
+                      >
+                        <PlusCircle size={16} />
+                        <span>Create New Invoice</span>
+                      </button>
+                    </div>
+                  </div>
+                )
               )}
 
               {activeTab === 'history' && (
                 <InvoiceHistory
                   invoices={invoices}
+                  isLoading={isLoadingInvoices}
                   onViewInvoice={handleViewInvoice}
                   onEditInvoice={handleEditInvoice}
                   onDuplicateInvoice={handleDuplicateInvoice}
                   onDeleteInvoice={handleTrashInvoice}
+                  onCreateNew={handleCreateNew}
                   onImportBackup={(arr) => { setInvoices(arr); showToast(`Restored ${arr.length} records.`); }}
                   onShowToast={showToast}
                 />
