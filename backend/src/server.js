@@ -10,6 +10,7 @@ require('dotenv').config({ path: path.join(process.cwd(), '.env') });
 const { validateSigningEnvironment } = require('./services/signingSecrets');
 
 try {
+  require('./config/env');
   validateSigningEnvironment();
 } catch (err) {
   console.error('\n' + '='.repeat(80));

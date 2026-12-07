@@ -1,9 +1,5 @@
 const jwt = require('jsonwebtoken');
-const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '../../.env') });
-
-const JWT_SECRET = process.env.JWT_SECRET || 'astittva-invoice-secret-key-2026-production';
-const TEAM_JWT_SECRET = process.env.TEAM_JWT_SECRET || 'f847897b655de79fe6a920364860ccca02d41a76c8c9354025d57b2b0051dfca8f0e5720ee6b412bfa40bc75f10b501f';
+const { JWT_SECRET, TEAM_JWT_SECRET } = require('../config/env');
 
 function verifyAnyToken(token) {
   try {

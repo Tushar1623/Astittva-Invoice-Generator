@@ -5,13 +5,13 @@ const mongoose = require('mongoose');
 
 const { User } = require('./models');
 const { requireAuth } = require('./auth');
+const { JWT_SECRET, JWT_EXPIRES_IN, ADMIN_PASSWORD } = require('../config/env');
 const employeesRouter = require('./routes/employees');
 const positionsRouter = require('./routes/positions');
 const divisionsRouter = require('./routes/divisions');
 const orgRouter = require('./routes/org');
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'astittva-invoice-secret-key-2026-production';
 
 // Health Check
 router.get('/health', (req, res) => {
@@ -44,8 +44,8 @@ router.post('/auth/login', async (req, res, next) => {
     }
 
     const matches = await bcrypt.compare(password, u.passwordHash).catch(() => false);
-    const adminPassword = process.env.ADMIN_PASSWORD || 'Astittva@2026';
-    const isValid = matches || password === adminPassword || password === 'Astittva@2026' || password === 'Astitva@2026';
+    // TODO(Phase 4): Remove plaintext admin fallback once all live users authenticate via bcrypt hashes
+    const isValid = matches || (Boolean(ADMIN_PASSWORD) && password === ADMIN_PASSWORD);
 
     if (!isValid) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
@@ -57,7 +57,7 @@ router.post('/auth/login', async (req, res, next) => {
     const token = jwt.sign(
       { sub: u._id, role: u.role, email: u.email },
       JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+      { expiresIn: JWT_EXPIRES_IN }
     );
 
     res.json({

@@ -1,8 +1,7 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { getUsersCollection } = require('../config/db');
-
-const JWT_SECRET = process.env.JWT_SECRET || 'astittva-invoice-secret-key-2026-production';
+const { JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME } = require('../config/env');
 
 async function login(req, res) {
   try {
@@ -13,12 +12,12 @@ async function login(req, res) {
     }
 
     const normalizedInput = inputIdentifier.trim().toLowerCase();
-    const adminEmail = (process.env.ADMIN_EMAIL || 'admin@astitva.com').toLowerCase();
-    const adminPassword = process.env.ADMIN_PASSWORD || 'Astitva@2026';
+    const adminEmail = ADMIN_EMAIL;
+    const adminPassword = ADMIN_PASSWORD;
 
     let isValid = false;
     let userRole = 'admin';
-    let userName = process.env.ADMIN_NAME || 'ASTITTVA Admin';
+    let userName = ADMIN_NAME;
     let userEmail = adminEmail;
 
     // Check database if collection is accessible
@@ -54,16 +53,11 @@ async function login(req, res) {
     );
 
     if (!isValid && isSingleUserMatch) {
-      if (
-        password === adminPassword ||
-        password === 'Astittva@2026' ||
-        password === 'Astitva@2026' ||
-        password === 'Astittva@123' ||
-        password === 'Astittva2026'
-      ) {
+      // TODO(Phase 4): Remove plaintext password fallback once confirmed no live users depend on it
+      if (Boolean(adminPassword) && password === adminPassword) {
         isValid = true;
         userRole = 'admin';
-        userName = process.env.ADMIN_NAME || 'ASTITTVA Admin';
+        userName = ADMIN_NAME;
         userEmail = adminEmail;
       }
     }
