@@ -1,19 +1,30 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import Dashboard from './components/Dashboard';
-import InvoiceForm from './components/InvoiceForm';
-import InvoicePreview from './components/InvoicePreview';
-import InvoiceHistory from './components/InvoiceHistory';
-import SettingsModal from './components/SettingsModal';
-import ImportReceiptsModal from './components/ImportReceiptsModal';
-import TrashModal from './components/TrashModal';
 import ConfirmDialog from './components/ConfirmDialog';
 import Login from './components/Login';
-import TeamManagement from './components/team/TeamManagement';
-import CommissionDashboard from './components/incentives/CommissionDashboard';
 import { api } from './services/api';
 import { getStoredCompanyDetails, saveCompanyDetails } from './data/companyDetails';
 import { CheckCircle2, AlertTriangle, X, FileText, PlusCircle } from 'lucide-react';
+
+const InvoiceForm = lazy(() => import('./components/InvoiceForm'));
+const InvoicePreview = lazy(() => import('./components/InvoicePreview'));
+const InvoiceHistory = lazy(() => import('./components/InvoiceHistory'));
+const SettingsModal = lazy(() => import('./components/SettingsModal'));
+const ImportReceiptsModal = lazy(() => import('./components/ImportReceiptsModal'));
+const TrashModal = lazy(() => import('./components/TrashModal'));
+const TeamManagement = lazy(() => import('./components/team/TeamManagement'));
+const CommissionDashboard = lazy(() => import('./components/incentives/CommissionDashboard'));
+
+function ModuleFallback({ label = 'Loading module...' }) {
+  return (
+    <div className="card empty-state-box" role="status" aria-live="polite">
+      <div className="skeleton-line lg" style={{ margin: '0 auto 0.75rem' }} />
+      <div className="skeleton-line sm" style={{ margin: '0 auto' }} />
+      <p className="empty-state-desc" style={{ marginTop: '0.85rem' }}>{label}</p>
+    </div>
+  );
+}
 
 const STORAGE_KEY_INVOICES = 'astittva_invoices';
 
@@ -291,13 +302,15 @@ export default function App() {
           />
 
           {activeModule === 'team' ? (
-            <TeamManagement
-              token={localStorage.getItem('astittva_team_token') || localStorage.getItem('astittva_token')}
-              currentUser={currentUser}
-              page={teamPage}
-              onNavigate={(p) => setTeamPage(p)}
-              onShowToast={showToast}
-            />
+            <Suspense fallback={<ModuleFallback label="Loading Team Management..." />}>
+              <TeamManagement
+                token={localStorage.getItem('astittva_team_token') || localStorage.getItem('astittva_token')}
+                currentUser={currentUser}
+                page={teamPage}
+                onNavigate={(p) => setTeamPage(p)}
+                onShowToast={showToast}
+              />
+            </Suspense>
           ) : (
             <main className="main-content">
               {activeTab === 'dashboard' && (
@@ -316,29 +329,33 @@ export default function App() {
               )}
 
               {activeTab === 'create' && (
-                <InvoiceForm
-                  key={selectedInvoice?._id || selectedInvoice?.id || 'new'}
-                  initialInvoice={selectedInvoice}
-                  companyDetails={companyDetails}
-                  lastInvoice={invoices && invoices.length > 0 ? invoices[0] : null}
-                  isSaving={isSaving}
-                  onSave={(inv) => handleSaveInvoice(inv, false)}
-                  onSaveAndPreview={(inv) => handleSaveInvoice(inv, true)}
-                  onCancel={() => {
-                    setSelectedInvoice(null);
-                    setActiveTab('dashboard');
-                  }}
-                />
+                <Suspense fallback={<ModuleFallback label="Loading Invoice Editor..." />}>
+                  <InvoiceForm
+                    key={selectedInvoice?._id || selectedInvoice?.id || 'new'}
+                    initialInvoice={selectedInvoice}
+                    companyDetails={companyDetails}
+                    lastInvoice={invoices && invoices.length > 0 ? invoices[0] : null}
+                    isSaving={isSaving}
+                    onSave={(inv) => handleSaveInvoice(inv, false)}
+                    onSaveAndPreview={(inv) => handleSaveInvoice(inv, true)}
+                    onCancel={() => {
+                      setSelectedInvoice(null);
+                      setActiveTab('dashboard');
+                    }}
+                  />
+                </Suspense>
               )}
 
               {activeTab === 'preview' && (
                 selectedInvoice ? (
-                  <InvoicePreview
-                    invoice={selectedInvoice}
-                    companyDetails={companyDetails}
-                    onEdit={handleEditInvoice}
-                    onBack={() => setActiveTab('dashboard')}
-                  />
+                  <Suspense fallback={<ModuleFallback label="Loading A4 Invoice Preview..." />}>
+                    <InvoicePreview
+                      invoice={selectedInvoice}
+                      companyDetails={companyDetails}
+                      onEdit={handleEditInvoice}
+                      onBack={() => setActiveTab('dashboard')}
+                    />
+                  </Suspense>
                 ) : (
                   <div className="card empty-state-box">
                     <FileText size={44} className="empty-state-icon" />
@@ -369,57 +386,69 @@ export default function App() {
               )}
 
               {activeTab === 'history' && (
-                <InvoiceHistory
-                  invoices={invoices}
-                  isLoading={isLoadingInvoices}
-                  onViewInvoice={handleViewInvoice}
-                  onEditInvoice={handleEditInvoice}
-                  onDuplicateInvoice={handleDuplicateInvoice}
-                  onDeleteInvoice={handleTrashInvoice}
-                  onCreateNew={handleCreateNew}
-                  onImportBackup={(arr) => { setInvoices(arr); showToast(`Restored ${arr.length} records.`); }}
-                  onShowToast={showToast}
-                />
+                <Suspense fallback={<ModuleFallback label="Loading Invoice Records..." />}>
+                  <InvoiceHistory
+                    invoices={invoices}
+                    isLoading={isLoadingInvoices}
+                    onViewInvoice={handleViewInvoice}
+                    onEditInvoice={handleEditInvoice}
+                    onDuplicateInvoice={handleDuplicateInvoice}
+                    onDeleteInvoice={handleTrashInvoice}
+                    onCreateNew={handleCreateNew}
+                    onImportBackup={(arr) => { setInvoices(arr); showToast(`Restored ${arr.length} records.`); }}
+                    onShowToast={showToast}
+                  />
+                </Suspense>
               )}
 
               {activeTab === 'commissions' && (
-                <CommissionDashboard
-                  onCreateInvoice={handleCreateNew}
-                  onNavigateToInvoice={(inv) => handleEditInvoice(inv)}
-                  onShowToast={showToast}
-                />
+                <Suspense fallback={<ModuleFallback label="Loading Commission & CTC Analytics..." />}>
+                  <CommissionDashboard
+                    onCreateInvoice={handleCreateNew}
+                    onNavigateToInvoice={(inv) => handleEditInvoice(inv)}
+                    onShowToast={showToast}
+                  />
+                </Suspense>
               )}
             </main>
           )}
 
           {/* Settings Modal */}
-          <SettingsModal
-            isOpen={isSettingsOpen}
-            onClose={() => setIsSettingsOpen(false)}
-            companyDetails={companyDetails}
-            onSaveDetails={handleSaveCompanyDetails}
-          />
+          <Suspense fallback={null}>
+            {isSettingsOpen && (
+              <SettingsModal
+                isOpen={isSettingsOpen}
+                onClose={() => setIsSettingsOpen(false)}
+                companyDetails={companyDetails}
+                onSaveDetails={handleSaveCompanyDetails}
+              />
+            )}
 
-          {/* Historical Receipts Import Modal */}
-          <ImportReceiptsModal
-            isOpen={isImportOpen}
-            onClose={() => setIsImportOpen(false)}
-            onImportSuccess={handleImportVerified}
-          />
+            {/* Historical Receipts Import Modal */}
+            {isImportOpen && (
+              <ImportReceiptsModal
+                isOpen={isImportOpen}
+                onClose={() => setIsImportOpen(false)}
+                onImportSuccess={handleImportVerified}
+              />
+            )}
 
-          {/* Trash Management Modal */}
-          <TrashModal
-            isOpen={isTrashOpen}
-            onClose={() => setIsTrashOpen(false)}
-            onRestoreSuccess={async (num) => {
-              await loadInvoicesFromBackend();
-              showToast(`Invoice ${num} restored to active records.`);
-            }}
-            onDeleteSuccess={async (num) => {
-              await loadInvoicesFromBackend();
-              showToast(`Invoice ${num} permanently deleted.`);
-            }}
-          />
+            {/* Trash Management Modal */}
+            {isTrashOpen && (
+              <TrashModal
+                isOpen={isTrashOpen}
+                onClose={() => setIsTrashOpen(false)}
+                onRestoreSuccess={async (num) => {
+                  await loadInvoicesFromBackend();
+                  showToast(`Invoice ${num} restored to active records.`);
+                }}
+                onDeleteSuccess={async (num) => {
+                  await loadInvoicesFromBackend();
+                  showToast(`Invoice ${num} permanently deleted.`);
+                }}
+              />
+            )}
+          </Suspense>
         </div>
       )}
 

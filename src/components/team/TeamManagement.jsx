@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import '../../pages/team/team.css';
 import { api } from '../../pages/team/api';
 
@@ -11,8 +11,9 @@ import DivisionsPage from '../../pages/team/DivisionsPage';
 import GmDashboardPage from '../../pages/team/GmDashboardPage';
 import HierarchyPage from '../../pages/team/HierarchyPage';
 import HistoryPage from '../../pages/team/HistoryPage';
-import IncentivePolicyView from '../incentives/IncentivePolicyView';
-import CommissionDashboard from '../incentives/CommissionDashboard';
+
+const IncentivePolicyView = lazy(() => import('../incentives/IncentivePolicyView'));
+const CommissionDashboard = lazy(() => import('../incentives/CommissionDashboard'));
 
 export const TEAM_NAV_ITEMS = [
   { id: 'dashboard', label: 'Overview' },
@@ -175,11 +176,15 @@ export default function TeamManagement({
           )}
 
           {activePage === 'incentives' && (
-            <IncentivePolicyView onShowToast={onShowToast} />
+            <Suspense fallback={<div className="panel" role="status">Loading Incentive Policy...</div>}>
+              <IncentivePolicyView onShowToast={onShowToast} />
+            </Suspense>
           )}
 
           {activePage === 'commissions' && (
-            <CommissionDashboard onShowToast={onShowToast} />
+            <Suspense fallback={<div className="panel" role="status">Loading Commission Analytics...</div>}>
+              <CommissionDashboard onShowToast={onShowToast} />
+            </Suspense>
           )}
         </div>
       </div>

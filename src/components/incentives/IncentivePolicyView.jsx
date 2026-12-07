@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { 
   Award, 
   FileText, 
@@ -20,8 +20,9 @@ import {
   Info
 } from 'lucide-react';
 import { api } from '../../services/api';
-import CommissionDashboard from './CommissionDashboard';
 import ConfirmDialog from '../ConfirmDialog';
+
+const CommissionDashboard = lazy(() => import('./CommissionDashboard'));
 
 const DEFAULT_POLICY = {
   companyName: 'ASTITTVA MARKETING PVT. LTD.',
@@ -409,7 +410,9 @@ export default function IncentivePolicyView({ onShowToast }) {
       {/* TAB 0: COMMISSION ANALYTICS & CTC CHARTS (REAL-TIME ENGINE)                               */}
       {/* ========================================================================================= */}
       {activeTab === 'analytics' && (
-        <CommissionDashboard onShowToast={onShowToast} />
+        <Suspense fallback={<div className="card empty-state-box" role="status">Loading Commission Dashboard...</div>}>
+          <CommissionDashboard onShowToast={onShowToast} />
+        </Suspense>
       )}
 
       {/* ========================================================================================= */}
