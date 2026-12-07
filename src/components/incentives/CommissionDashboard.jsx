@@ -170,83 +170,32 @@ export default function CommissionDashboard({
   const totalCommissions = data?.summary?.totalCommissionsPayable || 0;
 
   return (
-    <div className="commission-dashboard-container" style={{ padding: '1.25rem', maxWidth: '1400px', margin: '0 auto' }}>
+    <div className="commission-dashboard-container">
       {/* Top Banner / Header */}
-      <div style={{
-        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-        borderRadius: '16px',
-        padding: '1.75rem 2rem',
-        color: '#ffffff',
-        boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.4)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        marginBottom: '1.5rem',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '1.25rem'
-      }}>
+      <div className="commission-hero-banner">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-            <span style={{
-              background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-              padding: '6px 12px',
-              borderRadius: '8px',
-              fontSize: '0.78rem',
-              fontWeight: 800,
-              letterSpacing: '0.05em',
-              textTransform: 'uppercase',
-              color: '#0f172a'
-            }}>
+          <div className="commission-hero-badges">
+            <span className="commission-policy-badge">
               Astittva Incentive Policy
             </span>
-            <span style={{
-              background: 'rgba(34, 197, 94, 0.2)',
-              border: '1px solid rgba(34, 197, 94, 0.4)',
-              color: '#4ade80',
-              padding: '4px 10px',
-              borderRadius: '999px',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}>
-              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#4ade80' }}></span>
+            <span className="commission-sync-badge">
+              <span className="commission-sync-dot"></span>
               Live MongoDB Atlas Sync
             </span>
           </div>
 
-          <h1 style={{
-            fontSize: '1.85rem',
-            fontWeight: 800,
-            marginTop: '0.5rem',
-            marginBottom: '0.25rem',
-            letterSpacing: '-0.02em',
-            background: 'linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent'
-          }}>
+          <h1 className="commission-hero-title">
             Commission &amp; CTC Analytics Dashboard
           </h1>
-          <p style={{ color: '#94a3b8', fontSize: '0.92rem', maxWidth: '680px', margin: 0 }}>
+          <p className="commission-hero-subtitle">
             Dynamic CTC Multiple tracking and commission engine. Real estate brokerage revenue from Tax Invoices is automatically linked to each team member's salary slabs.
           </p>
         </div>
 
         {/* Filter Controls */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          flexWrap: 'wrap',
-          background: 'rgba(30, 41, 59, 0.7)',
-          padding: '0.75rem 1rem',
-          borderRadius: '12px',
-          border: '1px solid rgba(255, 255, 255, 0.08)'
-        }}>
+        <div className="commission-filter-box">
           <div>
-            <label style={{ display: 'block', fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.25rem' }}>
+            <label className="commission-filter-label">
               Incentive Cycle
             </label>
             <select

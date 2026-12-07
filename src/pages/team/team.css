@@ -21,6 +21,12 @@
   padding: 8px 16px;
   overflow-x: auto;
   white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.team-subnav::-webkit-scrollbar {
+  display: none;
 }
 
 .team-subnav-btn {
@@ -35,6 +41,8 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  flex-shrink: 0;
+  min-height: 40px;
   transition: all 0.15s ease;
 }
 
@@ -179,4 +187,8 @@
 
 @media (max-width: 820px) {
   .team-container .grid-2, .team-container .grid-3 { grid-template-columns: 1fr; }
+  .team-content { padding: 14px 10px; }
+  .team-container .page-head { flex-wrap: wrap; gap: 12px; }
+  .team-container .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .team-container .stats-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 }

@@ -276,37 +276,15 @@ export default function IncentivePolicyView({ onShowToast }) {
   };
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1.5rem 1rem' }}>
+    <div className="incentive-policy-container">
       {/* Top Banner & Control Bar */}
-      <div style={{
-        background: '#111c2c',
-        border: '1px solid #26364a',
-        borderRadius: '14px',
-        padding: '1.25rem 1.5rem',
-        marginBottom: '1.5rem',
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '1rem'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-          <div style={{
-            width: '46px',
-            height: '46px',
-            borderRadius: '12px',
-            background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#0f172a',
-            fontWeight: 800,
-            fontSize: '1.25rem'
-          }}>
+      <div className="incentive-policy-banner">
+        <div className="incentive-policy-brand">
+          <div className="incentive-policy-icon">
             <Award size={26} />
           </div>
           <div>
-            <h1 style={{ fontSize: '1.35rem', margin: 0, color: '#f8fafc', fontWeight: 800 }}>
+            <h1 className="incentive-policy-title">
               Sales &amp; Marketing Incentive Policy &amp; Calculator
             </h1>
             <p style={{ margin: '3px 0 0', fontSize: '0.82rem', color: '#94a3b8' }}>
