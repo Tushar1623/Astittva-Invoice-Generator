@@ -169,11 +169,11 @@ export default function Header({
         {/* Right: Actions, Utilities & User Profile (Desktop) */}
         <div className="header-desktop-actions">
           {activeModule === 'invoicing' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <div className="header-invoice-actions">
               <button
+                type="button"
                 onClick={onOpenImport}
-                className="btn btn-secondary"
-                style={{ padding: '0.42rem 0.8rem', fontSize: '0.82rem', fontWeight: 700 }}
+                className="btn btn-secondary header-import-btn"
                 title="Import Historical Receipt PDFs and Images"
               >
                 <UploadCloud size={15} color="var(--gold-600)" />
@@ -181,6 +181,7 @@ export default function Header({
               </button>
 
               <button
+                type="button"
                 onClick={onOpenTrash}
                 className="header-settings-btn"
                 title="Manage Trash & Deleted Invoices"
@@ -190,6 +191,7 @@ export default function Header({
               </button>
 
               <button
+                type="button"
                 onClick={onOpenSettings}
                 className="header-settings-btn"
                 title="Configure Company, Bank & Tax Settings"
@@ -203,15 +205,15 @@ export default function Header({
           {/* User Profile Pill */}
           {currentUser && (
             <div className="user-profile-badge">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <div className="header-user-info">
                 <div className="user-avatar-initial">
                   {currentUser.name ? currentUser.name[0].toUpperCase() : 'A'}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: '0.84rem', fontWeight: 800, color: '#0f172a', lineHeight: 1.1 }}>
+                <div className="header-user-meta">
+                  <span className="header-user-name">
                     {currentUser.name || 'Admin'}
                   </span>
-                  <span style={{ fontSize: '0.66rem', color: '#64748b', fontWeight: 700 }}>
+                  <span className="header-user-role">
                     {currentUser.role || 'ADMIN'}
                   </span>
                 </div>
@@ -236,9 +238,9 @@ export default function Header({
         <div className="header-mobile-controls">
           {activeModule === 'invoicing' && (
             <button
+              type="button"
               onClick={() => handleSelectTab('create')}
-              className="btn btn-primary"
-              style={{ padding: '0.42rem 0.75rem', fontSize: '0.8rem', fontWeight: 800 }}
+              className="btn btn-primary header-mobile-create-btn"
               title="Create New Invoice"
             >
               <PlusCircle size={15} />
@@ -321,17 +323,17 @@ export default function Header({
           <div ref={drawerRef} className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigation Menu">
             {/* Drawer Header */}
             <div className="mobile-drawer-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <img src="/logo.png" alt="ASTITTVA" style={{ width: '32px', height: '32px', borderRadius: '6px' }} />
+              <div className="mobile-drawer-brand">
+                <img src="/logo.png" alt="ASTITTVA" className="mobile-drawer-logo" />
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f172a' }}>ASTITTVA ERP</div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--gold-600)', fontWeight: 700 }}>Management Suite</div>
+                  <div className="mobile-drawer-brand-title">ASTITTVA ERP</div>
+                  <div className="mobile-drawer-brand-sub">Management Suite</div>
                 </div>
               </div>
               <button 
+                type="button"
                 onClick={() => setMobileMenuOpen(false)} 
-                className="header-settings-btn"
-                style={{ width: '32px', height: '32px' }}
+                className="header-settings-btn mobile-drawer-close-btn"
                 aria-label="Close menu"
               >
                 <X size={18} />
@@ -341,25 +343,25 @@ export default function Header({
             {/* Drawer User Card */}
             {currentUser && (
               <div className="mobile-drawer-user">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div className="user-avatar-initial" style={{ width: '36px', height: '36px', fontSize: '0.9rem' }}>
+                <div className="mobile-drawer-user-row">
+                  <div className="user-avatar-initial mobile-drawer-user-avatar">
                     {currentUser.name ? currentUser.name[0].toUpperCase() : 'A'}
                   </div>
                   <div>
-                    <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.92rem' }}>
+                    <div className="mobile-drawer-user-name">
                       {currentUser.name || 'Admin'}
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: '#64748b' }}>
-                      {currentUser.email || 'admin@astittva.com'} · <span className="badge badge-gold" style={{ fontSize: '0.62rem' }}>{currentUser.role || 'ADMIN'}</span>
+                    <div className="mobile-drawer-user-email">
+                      {currentUser.email || 'admin@astittva.com'} · <span className="badge badge-gold">{currentUser.role || 'ADMIN'}</span>
                     </div>
                   </div>
                 </div>
 
                 {onLogout && (
                   <button
+                    type="button"
                     onClick={() => { onLogout(); setMobileMenuOpen(false); }}
-                    className="btn btn-secondary"
-                    style={{ marginTop: '0.75rem', width: '100%', justifyContent: 'center', padding: '0.45rem', fontSize: '0.82rem', color: '#ef4444', borderColor: '#fca5a5' }}
+                    className="btn btn-secondary mobile-drawer-logout-btn"
                   >
                     <LogOut size={14} />
                     <span>Sign Out</span>
@@ -373,32 +375,35 @@ export default function Header({
               {/* ERP Module Section */}
               <div className="mobile-drawer-section">
                 <div className="mobile-section-title">ERP Core Modules</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <div className="mobile-nav-list">
                   <button
+                    type="button"
                     onClick={() => handleSelectModule('invoicing')}
                     className={`mobile-nav-item ${activeModule === 'invoicing' ? 'active' : ''}`}
                   >
                     <FileText size={17} color={activeModule === 'invoicing' ? '#d97706' : '#64748b'} />
-                    <span style={{ fontWeight: 700 }}>Tax Invoice Engine</span>
-                    <ChevronRight size={14} style={{ marginLeft: 'auto', opacity: 0.5 }} />
+                    <span>Tax Invoice Engine</span>
+                    <ChevronRight size={14} className="mobile-nav-chevron" />
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleSelectModule('team', 'dashboard')}
                     className={`mobile-nav-item ${(activeModule === 'team' && currentTeamSubPage !== 'incentives') ? 'active' : ''}`}
                   >
                     <Users size={17} color={(activeModule === 'team' && currentTeamSubPage !== 'incentives') ? '#2563eb' : '#64748b'} />
-                    <span style={{ fontWeight: 700 }}>Team Management</span>
-                    <ChevronRight size={14} style={{ marginLeft: 'auto', opacity: 0.5 }} />
+                    <span>Team Management</span>
+                    <ChevronRight size={14} className="mobile-nav-chevron" />
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleSelectModule('team', 'incentives')}
                     className={`mobile-nav-item ${(activeModule === 'team' && currentTeamSubPage === 'incentives') ? 'active' : ''}`}
                   >
                     <Award size={17} color={(activeModule === 'team' && currentTeamSubPage === 'incentives') ? '#059669' : '#64748b'} />
-                    <span style={{ fontWeight: 700 }}>Incentive Policy &amp; Slabs</span>
-                    <ChevronRight size={14} style={{ marginLeft: 'auto', opacity: 0.5 }} />
+                    <span>Incentive Policy &amp; Slabs</span>
+                    <ChevronRight size={14} className="mobile-nav-chevron" />
                   </button>
                 </div>
               </div>
@@ -407,8 +412,9 @@ export default function Header({
               {activeModule === 'invoicing' && (
                 <div className="mobile-drawer-section">
                   <div className="mobile-section-title">Invoice Views</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                  <div className="mobile-nav-list">
                     <button
+                      type="button"
                       onClick={() => handleSelectTab('dashboard')}
                       className={`mobile-nav-item ${activeTab === 'dashboard' ? 'active' : ''}`}
                     >
@@ -417,14 +423,16 @@ export default function Header({
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => handleSelectTab('create')}
                       className={`mobile-nav-item ${activeTab === 'create' ? 'active' : ''}`}
                     >
                       <PlusCircle size={16} color="var(--gold-600)" />
-                      <span style={{ color: 'var(--gold-700)', fontWeight: 800 }}>+ Create New Invoice</span>
+                      <span>+ Create New Invoice</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => handleSelectTab('history')}
                       className={`mobile-nav-item ${activeTab === 'history' ? 'active' : ''}`}
                     >
@@ -433,6 +441,7 @@ export default function Header({
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => handleSelectTab('commissions')}
                       className={`mobile-nav-item ${activeTab === 'commissions' ? 'active' : ''}`}
                     >
@@ -446,8 +455,9 @@ export default function Header({
               {/* Utilities & Config */}
               <div className="mobile-drawer-section">
                 <div className="mobile-section-title">Utilities &amp; Tools</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <div className="mobile-nav-list">
                   <button
+                    type="button"
                     onClick={() => { onOpenImport(); setMobileMenuOpen(false); }}
                     className="mobile-nav-item"
                   >
@@ -456,6 +466,7 @@ export default function Header({
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => { onOpenTrash(); setMobileMenuOpen(false); }}
                     className="mobile-nav-item"
                   >
@@ -464,6 +475,7 @@ export default function Header({
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => { onOpenSettings(); setMobileMenuOpen(false); }}
                     className="mobile-nav-item"
                   >
@@ -476,11 +488,11 @@ export default function Header({
 
             {/* Drawer Footer */}
             <div className="mobile-drawer-footer">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.74rem', color: '#16a34a', fontWeight: 700 }}>
+              <div className="mobile-drawer-status">
                 <span className="status-dot"></span>
                 <span>MongoDB Atlas Database Connected</span>
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#64748b', marginTop: '0.25rem' }}>
+              <div className="mobile-drawer-rera">
                 WBRERA/A/NOR/2026/001132 · Astittva Enterprise
               </div>
             </div>

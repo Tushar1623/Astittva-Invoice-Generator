@@ -2177,6 +2177,387 @@ html, body {
 }
 
 /* ==========================================================================
+   HEADER & DASHBOARD UTILITY CLASSES (EXTRACTED FROM INLINE STYLES)
+   ========================================================================== */
+.header-invoice-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.header-import-btn {
+  padding: 0.42rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.header-user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.header-user-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.header-user-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--slate-900);
+  line-height: 1.1;
+}
+
+.header-user-role {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.header-mobile-create-btn {
+  padding: 0.42rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.mobile-drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.mobile-drawer-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+
+.mobile-drawer-brand-title {
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--slate-900);
+}
+
+.mobile-drawer-brand-sub {
+  font-size: 0.72rem;
+  color: var(--gold-600);
+  font-weight: 700;
+}
+
+.mobile-drawer-close-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.mobile-drawer-user-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mobile-drawer-user-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 0.9rem;
+}
+
+.mobile-drawer-user-name {
+  font-weight: 800;
+  color: var(--slate-900);
+  font-size: 0.92rem;
+}
+
+.mobile-drawer-user-email {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.mobile-drawer-logout-btn {
+  margin-top: 0.75rem;
+  width: 100%;
+  justify-content: center;
+  padding: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--danger);
+  border-color: #fca5a5;
+}
+
+.mobile-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mobile-nav-chevron {
+  margin-left: auto;
+  opacity: 0.5;
+}
+
+.mobile-drawer-status {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.74rem;
+  color: #15803d;
+  font-weight: 700;
+}
+
+.mobile-drawer-rera {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+/* Dashboard Classes */
+.hero-subtitle {
+  font-size: 0.86rem;
+  color: var(--slate-300);
+  margin-top: 0.25rem;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.hero-import-btn {
+  padding: 0.75rem 1.15rem;
+  font-size: 0.86rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.hero-create-btn {
+  padding: 0.75rem 1.4rem;
+  font-size: 0.9rem;
+}
+
+.kpi-unit {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.kpi-value-truncate {
+  color: var(--gold-700);
+  font-size: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.kpi-value-gst {
+  color: #6d28d9;
+}
+
+.icon-copy-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--slate-500);
+  padding: 4px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.icon-copy-btn.copied {
+  color: var(--success);
+}
+
+.dashboard-table-header {
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.dashboard-table-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.dashboard-table-subtitle {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.dashboard-toolbar-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.dashboard-filter-month {
+  width: 130px;
+  font-size: 0.8rem;
+  padding: 0.5rem 0.65rem;
+}
+
+.dashboard-filter-year {
+  width: 105px;
+  font-size: 0.8rem;
+  padding: 0.5rem 0.65rem;
+}
+
+.dashboard-search-box {
+  position: relative;
+  width: 260px;
+}
+
+.dashboard-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--slate-400);
+  pointer-events: none;
+}
+
+.dashboard-search-input {
+  font-size: 0.8rem;
+  padding-left: 32px;
+  padding-right: 28px;
+}
+
+.dashboard-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--slate-500);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+}
+
+.table-inv-num-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.table-inv-badge {
+  font-weight: 800;
+  font-size: 0.88rem;
+  padding: 0.35rem 0.65rem;
+}
+
+.table-date-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--slate-700);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.table-customer-name {
+  font-weight: 800;
+  color: var(--slate-900);
+  font-size: 0.94rem;
+}
+
+.table-customer-gstin {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: 0.1rem;
+}
+
+.table-buyer-cell {
+  font-size: 0.88rem;
+}
+
+.table-buyer-name {
+  font-weight: 700;
+  color: var(--slate-900);
+}
+
+.table-buyer-project {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-top: 0.1rem;
+}
+
+.table-team-chip-wrap {
+  margin-top: 0.25rem;
+}
+
+.table-team-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #dcfce7;
+  color: #15803d;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.table-amount-base {
+  color: var(--slate-700);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.table-amount-total {
+  font-weight: 800;
+  color: var(--slate-900);
+  font-size: 1.02rem;
+}
+
+.table-badge-imported {
+  background: #f5f3ff;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+  font-weight: 700;
+  font-size: 0.76rem;
+}
+
+.table-badge-migrated {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  font-weight: 700;
+  font-size: 0.76rem;
+}
+
+.table-badge-issued {
+  font-weight: 700;
+  font-size: 0.76rem;
+}
+
+.table-actions-cell {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .dashboard-toolbar-controls {
+    width: 100%;
+  }
+
+  .dashboard-filter-month,
+  .dashboard-filter-year,
+  .dashboard-search-box {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+}
+
+/* ==========================================================================
    ACCESSIBILITY, DISABLED STATES & REDUCED MOTION
    ========================================================================== */
 .btn:disabled,

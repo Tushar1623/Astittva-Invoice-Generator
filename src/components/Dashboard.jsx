@@ -94,8 +94,8 @@ export default function Dashboard({
               <Building2 size={24} color="#cca038" />
               <span>ASTITTVA MARKETING Pvt Ltd</span>
             </h2>
-            <p style={{ fontSize: '0.86rem', color: '#94a3b8', marginTop: '0.25rem' }}>
-              Tax Invoice Generation & Brokerage Billing System backed by MongoDB Atlas.
+            <p className="hero-subtitle">
+              Tax Invoice Generation &amp; Brokerage Billing System backed by MongoDB Atlas.
             </p>
             <div className="hero-meta-row">
               <span className="hero-meta-pill">
@@ -113,20 +113,20 @@ export default function Dashboard({
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="hero-actions">
             <button 
+              type="button"
               onClick={onOpenImport} 
-              className="btn btn-secondary"
-              style={{ padding: '0.75rem 1.15rem', fontSize: '0.86rem', background: 'rgba(255, 255, 255, 0.1)', color: '#ffffff', borderColor: 'rgba(255, 255, 255, 0.2)' }}
+              className="btn btn-secondary hero-import-btn"
             >
               <UploadCloud size={17} color="var(--gold-400)" />
               <span>Import Receipts</span>
             </button>
 
             <button 
+              type="button"
               onClick={onCreateNew} 
-              className="btn btn-primary"
-              style={{ padding: '0.75rem 1.4rem', fontSize: '0.9rem' }}
+              className="btn btn-primary hero-create-btn"
             >
               <PlusCircle size={18} />
               <span>Generate New Invoice</span>
@@ -141,17 +141,17 @@ export default function Dashboard({
         <div className="kpi-card">
           <div>
             <div className="kpi-top-row">
-              <span className="kpi-label" style={{ fontSize: '0.8rem', color: 'var(--slate-600)', fontWeight: 800 }}>Invoices Issued</span>
+              <span className="kpi-label">Invoices Issued</span>
               <div className="kpi-icon-box gold">
                 <FileText size={22} />
               </div>
             </div>
             <div className="kpi-value-row">
-              <span className="kpi-value" style={{ fontSize: '1.9rem', fontWeight: 800 }}>{totalInvoices}</span>
-              <span style={{ fontSize: '0.88rem', color: 'var(--slate-500)', fontWeight: 700 }}>records</span>
+              <span className="kpi-value">{totalInvoices}</span>
+              <span className="kpi-unit">records</span>
             </div>
           </div>
-          <div className="kpi-subtext" style={{ fontSize: '0.82rem' }}>
+          <div className="kpi-subtext">
             <CheckCircle2 size={15} color="var(--success)" />
             <span>MongoDB Atlas Persistent Storage</span>
           </div>
@@ -161,34 +161,29 @@ export default function Dashboard({
         <div className="kpi-card">
           <div>
             <div className="kpi-top-row">
-              <span className="kpi-label" style={{ fontSize: '0.8rem', color: 'var(--slate-600)', fontWeight: 800 }}>Latest Invoice #</span>
+              <span className="kpi-label">Latest Invoice #</span>
               <div className="kpi-icon-box blue">
                 <Clock size={22} />
               </div>
             </div>
-            <div className="kpi-value-row" style={{ overflow: 'hidden' }}>
-              <span className="kpi-value font-mono" style={{ color: 'var(--gold-700)', fontSize: '1.25rem', fontWeight: 800, textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+            <div className="kpi-value-row">
+              <span className="kpi-value font-mono kpi-value-truncate">
                 {latestInvoice}
               </span>
               {latestInvoice !== 'None' && (
                 <button
+                  type="button"
                   onClick={(e) => handleCopyNumber(latestInvoice, e)}
                   title="Copy Invoice Number"
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: copiedNumber === latestInvoice ? 'var(--success)' : 'var(--slate-500)',
-                    padding: '4px',
-                    flexShrink: 0
-                  }}
+                  aria-label={`Copy latest invoice number ${latestInvoice}`}
+                  className={`icon-copy-btn ${copiedNumber === latestInvoice ? 'copied' : ''}`}
                 >
                   <Copy size={16} />
                 </button>
               )}
             </div>
           </div>
-          <div className="kpi-subtext" style={{ fontSize: '0.82rem' }}>
+          <div className="kpi-subtext">
             <span>{copiedNumber === latestInvoice ? 'Copied to clipboard!' : 'Global monthly atomic counter'}</span>
           </div>
         </div>
@@ -197,18 +192,18 @@ export default function Dashboard({
         <div className="kpi-card">
           <div>
             <div className="kpi-top-row">
-              <span className="kpi-label" style={{ fontSize: '0.8rem', color: 'var(--slate-600)', fontWeight: 800 }}>Total Invoiced Amount</span>
+              <span className="kpi-label">Total Invoiced Amount</span>
               <div className="kpi-icon-box green">
                 <TrendingUp size={22} />
               </div>
             </div>
             <div className="kpi-value-row">
-              <span className="kpi-value font-mono" style={{ fontSize: '1.85rem', fontWeight: 800 }}>
+              <span className="kpi-value font-mono">
                 ₹ {formatINR(totalAmount)}
               </span>
             </div>
           </div>
-          <div className="kpi-subtext" style={{ fontSize: '0.82rem' }}>
+          <div className="kpi-subtext">
             <Sparkles size={14} color="var(--gold-600)" />
             <span>Base Taxable: ₹ {formatINR(totalTaxable)}</span>
           </div>
@@ -218,18 +213,18 @@ export default function Dashboard({
         <div className="kpi-card">
           <div>
             <div className="kpi-top-row">
-              <span className="kpi-label" style={{ fontSize: '0.8rem', color: 'var(--slate-600)', fontWeight: 800 }}>Total GST Processed</span>
+              <span className="kpi-label">Total GST Processed</span>
               <div className="kpi-icon-box purple">
                 <Percent size={20} />
               </div>
             </div>
             <div className="kpi-value-row">
-              <span className="kpi-value font-mono" style={{ color: '#6d28d9', fontSize: '1.85rem', fontWeight: 800 }}>
+              <span className="kpi-value font-mono kpi-value-gst">
                 ₹ {formatINR(totalGST)}
               </span>
             </div>
           </div>
-          <div className="kpi-subtext" style={{ fontSize: '0.82rem' }}>
+          <div className="kpi-subtext">
             <ShieldCheck size={15} color="#7c3aed" />
             <span>9% CGST + 9% SGST breakdown</span>
           </div>
@@ -238,27 +233,27 @@ export default function Dashboard({
 
       {/* Recent Invoices Table Card */}
       <div className="card">
-        <div className="card-header" style={{ flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+        <div className="card-header dashboard-table-header">
+          <div className="dashboard-table-title-group">
             <div className="card-title-icon-badge">
               <Clock size={18} />
             </div>
             <div>
-              <h3 className="card-title" style={{ margin: 0 }}>Tax Invoices & Records</h3>
-              <span style={{ fontSize: '0.74rem', color: 'var(--slate-500)' }}>
+              <h3 className="card-title">Tax Invoices &amp; Records</h3>
+              <span className="dashboard-table-subtitle">
                 Showing {filteredInvoices.length} of {invoices.length} total invoice records
               </span>
             </div>
           </div>
 
           {/* Search & Month/Year Filters */}
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="dashboard-toolbar-controls">
             {/* Month Filter */}
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="form-select"
-              style={{ width: '130px', fontSize: '0.8rem', padding: '0.5rem 0.65rem' }}
+              aria-label="Filter by month"
+              className="form-select dashboard-filter-month"
             >
               <option value="">All Months</option>
               <option value="1">01 - January</option>
@@ -279,8 +274,8 @@ export default function Dashboard({
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="form-select"
-              style={{ width: '105px', fontSize: '0.8rem', padding: '0.5rem 0.65rem' }}
+              aria-label="Filter by year"
+              className="form-select dashboard-filter-year"
             >
               <option value="">All Years</option>
               <option value="2025">2025</option>
@@ -289,22 +284,22 @@ export default function Dashboard({
             </select>
 
             {/* Search Input */}
-            <div style={{ position: 'relative', width: '260px' }}>
-              <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--slate-400)' }} />
+            <div className="dashboard-search-box">
+              <Search size={15} className="dashboard-search-icon" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search number, client, project..."
-                className="form-input has-icon"
-                style={{ fontSize: '0.8rem', paddingRight: searchTerm ? '28px' : '10px', paddingLeft: '32px' }}
+                aria-label="Search invoices"
+                className="form-input has-icon dashboard-search-input"
               />
               {searchTerm && (
                 <button 
                   type="button"
                   onClick={() => setSearchTerm('')} 
                   aria-label="Clear search"
-                  style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--slate-400)' }}
+                  className="dashboard-search-clear"
                 >
                   <X size={14} />
                 </button>
