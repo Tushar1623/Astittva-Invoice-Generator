@@ -32,6 +32,7 @@ export default function TeamManagement({
   currentUser,
   page = 'dashboard',
   onNavigate,
+  onShowToast,
 }) {
   const [activePage, setActivePage] = useState(page);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState(null);
@@ -174,11 +175,11 @@ export default function TeamManagement({
           )}
 
           {activePage === 'incentives' && (
-            <IncentivePolicyView />
+            <IncentivePolicyView onShowToast={onShowToast} />
           )}
 
           {activePage === 'commissions' && (
-            <CommissionDashboard />
+            <CommissionDashboard onShowToast={onShowToast} />
           )}
         </div>
       </div>

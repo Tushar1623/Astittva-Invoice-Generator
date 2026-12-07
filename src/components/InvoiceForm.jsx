@@ -26,6 +26,7 @@ export default function InvoiceForm({
   initialInvoice = null, 
   companyDetails, 
   lastInvoice = null,
+  isSaving = false,
   onSave, 
   onSaveAndPreview, 
   onCancel 
@@ -1117,21 +1118,25 @@ export default function InvoiceForm({
 
           <button
             type="submit"
+            disabled={isSaving}
+            aria-busy={isSaving}
             className="btn btn-dark"
             style={{ padding: '0.75rem 1.6rem' }}
           >
             <Save size={18} />
-            <span>Save & Issue to Database</span>
+            <span>{isSaving ? 'Saving...' : 'Save & Issue to Database'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleSaveAndPreview}
+            disabled={isSaving}
+            aria-busy={isSaving}
             className="btn btn-primary"
             style={{ padding: '0.75rem 1.85rem' }}
           >
             <Eye size={18} />
-            <span>Issue & Preview A4 PDF</span>
+            <span>{isSaving ? 'Saving...' : 'Issue & Preview A4 PDF'}</span>
           </button>
         </div>
       </form>

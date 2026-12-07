@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { formatINR } from '../utils/calculations';
+import ConfirmDialog from './ConfirmDialog';
 
 export default function ImportReceiptsModal({ isOpen, onClose, onImportSuccess }) {
   const [selectedFiles, setSelectedFiles] = useState([]);
@@ -27,6 +28,7 @@ export default function ImportReceiptsModal({ isOpen, onClose, onImportSuccess }
   const [reviewFormData, setReviewFormData] = useState({});
   const [verifying, setVerifying] = useState(false);
   const [message, setMessage] = useState(null);
+  const [confirmRemove, setConfirmRemove] = useState(null);
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -166,7 +168,7 @@ export default function ImportReceiptsModal({ isOpen, onClose, onImportSuccess }
     }
   };
 
-  const handleRemoveImport = async (item) => {
+  const handleRemoveImport = (item) => {
     const isVerified = item.status === 'verified';
     const invoiceNum = item.verifiedInvoiceNumber || item.extractedData?.invoiceNumber || 'this invoice';
 
@@ -174,7 +176,13 @@ export default function ImportReceiptsModal({ isOpen, onClose, onImportSuccess }
       ? `This receipt was verified and saved as invoice "${invoiceNum}".\n\nRemoving it will move the invoice to the Deleted / Trash section (soft deletion) while preserving original receipt files and audit history.\n\nDo you want to proceed with removal?`
       : `Are you sure you want to remove "${item.originalFilename}" from the import queue?`;
 
-    if (!window.confirm(confirmPrompt)) return;
+    setConfirmRemove({ item, confirmPrompt });
+  };
+
+  const executeRemoveImport = async () => {
+    if (!confirmRemove) return;
+    const { item } = confirmRemove;
+    setConfirmRemove(null);
 
     try {
       const res = await api.deleteImport(item._id);
@@ -611,6 +619,16 @@ export default function ImportReceiptsModal({ isOpen, onClose, onImportSuccess }
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(confirmRemove)}
+        title="Remove Imported Receipt"
+        message={confirmRemove?.confirmPrompt || ''}
+        confirmText="Remove"
+        variant="danger"
+        onConfirm={executeRemoveImport}
+        onCancel={() => setConfirmRemove(null)}
+      />
     </div>
   );
 }

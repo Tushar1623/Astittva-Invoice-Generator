@@ -25,7 +25,8 @@ export default function InvoiceHistory({
   onEditInvoice, 
   onDuplicateInvoice, 
   onDeleteInvoice,
-  onImportBackup 
+  onImportBackup,
+  onShowToast
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [copiedNumber, setCopiedNumber] = useState(null);
@@ -67,12 +68,12 @@ export default function InvoiceHistory({
         const parsed = JSON.parse(event.target.result);
         if (Array.isArray(parsed)) {
           onImportBackup(parsed);
-          alert(`Successfully imported ${parsed.length} invoices!`);
+          if (onShowToast) onShowToast(`Successfully imported ${parsed.length} invoices!`);
         } else {
-          alert('Invalid backup format: expected an array of invoices.');
+          if (onShowToast) onShowToast('Invalid backup format: expected an array of invoices.', 'error');
         }
       } catch (err) {
-        alert('Failed to parse backup JSON file.');
+        if (onShowToast) onShowToast('Failed to parse backup JSON file.', 'error');
       }
     };
     reader.readAsText(file);

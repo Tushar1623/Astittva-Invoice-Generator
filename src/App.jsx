@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Header from './components/Header';
 import Dashboard from './components/Dashboard';
 import InvoiceForm from './components/InvoiceForm';
@@ -7,6 +7,7 @@ import InvoiceHistory from './components/InvoiceHistory';
 import SettingsModal from './components/SettingsModal';
 import ImportReceiptsModal from './components/ImportReceiptsModal';
 import TrashModal from './components/TrashModal';
+import ConfirmDialog from './components/ConfirmDialog';
 import Login from './components/Login';
 import TeamManagement from './components/team/TeamManagement';
 import CommissionDashboard from './components/incentives/CommissionDashboard';
@@ -57,12 +58,41 @@ export default function App() {
 
   // Toast Notification State
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
   const showToast = (message, type = 'success') => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
     setToast({ message, type });
-    setTimeout(() => {
+    toastTimerRef.current = setTimeout(() => {
       setToast(null);
+      toastTimerRef.current = null;
     }, 4000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Double-save guard
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
+
+  // In-app Confirm Dialog State
+  const [confirmState, setConfirmState] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    confirmText: 'Confirm',
+    variant: 'danger',
+    onConfirm: null,
+  });
+
+  const closeConfirm = () => {
+    setConfirmState((prev) => ({ ...prev, isOpen: false, onConfirm: null }));
   };
 
   // Invoices List
@@ -120,6 +150,9 @@ export default function App() {
 
   // Create or Update Invoice
   const handleSaveInvoice = async (invoiceObj, andPreview = false) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setIsSaving(true);
     try {
       let savedInvoice = invoiceObj;
       const invoiceId = invoiceObj._id || invoiceObj.id;
@@ -145,11 +178,14 @@ export default function App() {
       }
     } catch (err) {
       showToast(`Error saving invoice: ${err.message}`, 'error');
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
     }
   };
 
   // Move Invoice to Trash
-  const handleTrashInvoice = async (targetOrId) => {
+  const handleTrashInvoice = (targetOrId) => {
     const id = (targetOrId && typeof targetOrId === 'object') 
       ? (targetOrId._id || targetOrId.id) 
       : targetOrId;
@@ -160,24 +196,31 @@ export default function App() {
 
     const num = target?.invoiceNumber || (typeof targetOrId === 'object' ? targetOrId.invoiceNumber : null) || 'this invoice';
 
-    if (!window.confirm(`Move invoice "${num}" to Trash?\n\nYou can restore it anytime from the Trash bin.`)) return;
+    setConfirmState({
+      isOpen: true,
+      title: 'Move Invoice to Trash',
+      message: `Move invoice "${num}" to Trash?\n\nYou can restore it anytime from the Trash bin.`,
+      confirmText: 'Move to Trash',
+      variant: 'danger',
+      onConfirm: async () => {
+        closeConfirm();
+        try {
+          if (id) {
+            setInvoices(prev => prev.filter(i => (i._id !== id && i.id !== id)));
+          }
+          if (selectedInvoice?._id === id || selectedInvoice?.id === id) {
+            setSelectedInvoice(null);
+          }
 
-    try {
-      // Optimistically remove from state so the invoice immediately disappears from the view
-      if (id) {
-        setInvoices(prev => prev.filter(i => (i._id !== id && i.id !== id)));
-      }
-      if (selectedInvoice?._id === id || selectedInvoice?.id === id) {
-        setSelectedInvoice(null);
-      }
-
-      const res = await api.trashInvoice(id);
-      await loadInvoicesFromBackend();
-      showToast(res.message || `Invoice ${num} moved to Trash. You can restore it from Trash.`);
-    } catch (err) {
-      await loadInvoicesFromBackend();
-      showToast(err.message, 'error');
-    }
+          const res = await api.trashInvoice(id);
+          await loadInvoicesFromBackend();
+          showToast(res.message || `Invoice ${num} moved to Trash. You can restore it from Trash.`);
+        } catch (err) {
+          await loadInvoicesFromBackend();
+          showToast(err.message, 'error');
+        }
+      },
+    });
   };
 
   // Duplicate Invoice Workflow
@@ -222,160 +265,161 @@ export default function App() {
     }
   };
 
-  // If user is not authenticated, display single-user login screen
-  if (!currentUser) {
-    return (
-      <>
-        {toast && (
-          <div className={`toast toast-${toast.type} no-print`} style={{ zIndex: 9999 }}>
-            {toast.type === 'error' ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
-            <span>{toast.message}</span>
-            <button onClick={() => setToast(null)} className="toast-close">
-              <X size={14} />
-            </button>
-          </div>
-        )}
-        <Login onLoginSuccess={handleLoginSuccess} />
-      </>
-    );
-  }
-
+  // Consolidated Toast + ConfirmDialog wrapper
   return (
-    <div className="app-container">
-      <Header 
-        activeModule={activeModule}
-        setActiveModule={setActiveModule}
-        currentTeamSubPage={teamPage}
-        onSelectTeamSubPage={(p) => setTeamPage(p)}
-        activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenImport={() => setIsImportOpen(true)}
-        onOpenTrash={() => setIsTrashOpen(true)}
-        currentUser={currentUser}
-        onLogout={handleLogout}
-      />
-
-      {activeModule === 'team' ? (
-        <TeamManagement
-          token={localStorage.getItem('astittva_team_token') || localStorage.getItem('astittva_token')}
-          currentUser={currentUser}
-          page={teamPage}
-          onNavigate={(p) => setTeamPage(p)}
-        />
+    <>
+      {!currentUser ? (
+        <Login onLoginSuccess={handleLoginSuccess} />
       ) : (
-        <main className="main-content">
-          {activeTab === 'dashboard' && (
-            <Dashboard
-              invoices={invoices}
-              companyDetails={companyDetails}
-              onCreateNew={handleCreateNew}
-              onViewInvoice={handleViewInvoice}
-              onEditInvoice={handleEditInvoice}
-              onDuplicateInvoice={handleDuplicateInvoice}
-              onDeleteInvoice={handleTrashInvoice}
-              onOpenSettings={() => setIsSettingsOpen(true)}
-              onOpenImport={() => setIsImportOpen(true)}
-            />
-          )}
+        <div className="app-container">
+          <Header 
+            activeModule={activeModule}
+            setActiveModule={setActiveModule}
+            currentTeamSubPage={teamPage}
+            onSelectTeamSubPage={(p) => setTeamPage(p)}
+            activeTab={activeTab} 
+            setActiveTab={setActiveTab} 
+            onOpenSettings={() => setIsSettingsOpen(true)}
+            onOpenImport={() => setIsImportOpen(true)}
+            onOpenTrash={() => setIsTrashOpen(true)}
+            currentUser={currentUser}
+            onLogout={handleLogout}
+          />
 
-          {activeTab === 'create' && (
-            <InvoiceForm
-              key={selectedInvoice?._id || selectedInvoice?.id || 'new'}
-              initialInvoice={selectedInvoice}
-              companyDetails={companyDetails}
-              lastInvoice={invoices && invoices.length > 0 ? invoices[0] : null}
-              onSave={(inv) => handleSaveInvoice(inv, false)}
-              onSaveAndPreview={(inv) => handleSaveInvoice(inv, true)}
-              onCancel={() => {
-                setSelectedInvoice(null);
-                setActiveTab('dashboard');
-              }}
-            />
-          )}
-
-          {activeTab === 'preview' && (
-            <InvoicePreview
-              invoice={selectedInvoice || invoices[0]}
-              companyDetails={companyDetails}
-              onEdit={handleEditInvoice}
-              onBack={() => setActiveTab('dashboard')}
-            />
-          )}
-
-          {activeTab === 'history' && (
-            <InvoiceHistory
-              invoices={invoices}
-              onViewInvoice={handleViewInvoice}
-              onEditInvoice={handleEditInvoice}
-              onDuplicateInvoice={handleDuplicateInvoice}
-              onDeleteInvoice={handleTrashInvoice}
-              onImportBackup={(arr) => { setInvoices(arr); showToast(`Restored ${arr.length} records.`); }}
-            />
-          )}
-
-          {activeTab === 'commissions' && (
-            <CommissionDashboard
-              onCreateInvoice={handleCreateNew}
-              onNavigateToInvoice={(inv) => handleEditInvoice(inv)}
+          {activeModule === 'team' ? (
+            <TeamManagement
+              token={localStorage.getItem('astittva_team_token') || localStorage.getItem('astittva_token')}
+              currentUser={currentUser}
+              page={teamPage}
+              onNavigate={(p) => setTeamPage(p)}
               onShowToast={showToast}
             />
+          ) : (
+            <main className="main-content">
+              {activeTab === 'dashboard' && (
+                <Dashboard
+                  invoices={invoices}
+                  companyDetails={companyDetails}
+                  onCreateNew={handleCreateNew}
+                  onViewInvoice={handleViewInvoice}
+                  onEditInvoice={handleEditInvoice}
+                  onDuplicateInvoice={handleDuplicateInvoice}
+                  onDeleteInvoice={handleTrashInvoice}
+                  onOpenSettings={() => setIsSettingsOpen(true)}
+                  onOpenImport={() => setIsImportOpen(true)}
+                />
+              )}
+
+              {activeTab === 'create' && (
+                <InvoiceForm
+                  key={selectedInvoice?._id || selectedInvoice?.id || 'new'}
+                  initialInvoice={selectedInvoice}
+                  companyDetails={companyDetails}
+                  lastInvoice={invoices && invoices.length > 0 ? invoices[0] : null}
+                  isSaving={isSaving}
+                  onSave={(inv) => handleSaveInvoice(inv, false)}
+                  onSaveAndPreview={(inv) => handleSaveInvoice(inv, true)}
+                  onCancel={() => {
+                    setSelectedInvoice(null);
+                    setActiveTab('dashboard');
+                  }}
+                />
+              )}
+
+              {activeTab === 'preview' && (
+                <InvoicePreview
+                  invoice={selectedInvoice || invoices[0]}
+                  companyDetails={companyDetails}
+                  onEdit={handleEditInvoice}
+                  onBack={() => setActiveTab('dashboard')}
+                />
+              )}
+
+              {activeTab === 'history' && (
+                <InvoiceHistory
+                  invoices={invoices}
+                  onViewInvoice={handleViewInvoice}
+                  onEditInvoice={handleEditInvoice}
+                  onDuplicateInvoice={handleDuplicateInvoice}
+                  onDeleteInvoice={handleTrashInvoice}
+                  onImportBackup={(arr) => { setInvoices(arr); showToast(`Restored ${arr.length} records.`); }}
+                  onShowToast={showToast}
+                />
+              )}
+
+              {activeTab === 'commissions' && (
+                <CommissionDashboard
+                  onCreateInvoice={handleCreateNew}
+                  onNavigateToInvoice={(inv) => handleEditInvoice(inv)}
+                  onShowToast={showToast}
+                />
+              )}
+            </main>
           )}
-        </main>
+
+          {/* Settings Modal */}
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            companyDetails={companyDetails}
+            onSaveDetails={handleSaveCompanyDetails}
+          />
+
+          {/* Historical Receipts Import Modal */}
+          <ImportReceiptsModal
+            isOpen={isImportOpen}
+            onClose={() => setIsImportOpen(false)}
+            onImportSuccess={handleImportVerified}
+          />
+
+          {/* Trash Management Modal */}
+          <TrashModal
+            isOpen={isTrashOpen}
+            onClose={() => setIsTrashOpen(false)}
+            onRestoreSuccess={async (num) => {
+              await loadInvoicesFromBackend();
+              showToast(`Invoice ${num} restored to active records.`);
+            }}
+            onDeleteSuccess={async (num) => {
+              await loadInvoicesFromBackend();
+              showToast(`Invoice ${num} permanently deleted.`);
+            }}
+          />
+        </div>
       )}
 
-      {/* Settings Modal */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        companyDetails={companyDetails}
-        onSaveDetails={handleSaveCompanyDetails}
+      {/* Global In-App Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={confirmState.isOpen}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        variant={confirmState.variant}
+        onConfirm={confirmState.onConfirm}
+        onCancel={closeConfirm}
       />
 
-      {/* Historical Receipts Import Modal */}
-      <ImportReceiptsModal
-        isOpen={isImportOpen}
-        onClose={() => setIsImportOpen(false)}
-        onImportSuccess={handleImportVerified}
-      />
-
-      {/* Trash Management Modal */}
-      <TrashModal
-        isOpen={isTrashOpen}
-        onClose={() => setIsTrashOpen(false)}
-        onRestoreSuccess={async (num) => {
-          await loadInvoicesFromBackend();
-          showToast(`Invoice ${num} restored to active records.`);
-        }}
-        onDeleteSuccess={async (num) => {
-          await loadInvoicesFromBackend();
-          showToast(`Invoice ${num} permanently deleted.`);
-        }}
-      />
-
-      {/* Floating Toast Notification */}
+      {/* Consolidated Floating Toast Notification */}
       {toast && (
-        <div className="toast-container no-print">
-          <div className="toast" style={{ borderColor: toast.type === 'error' ? 'var(--danger)' : 'var(--gold-500)' }}>
-            {toast.type === 'error' ? <AlertTriangle size={16} color="var(--danger)" /> : <CheckCircle2 size={16} color="var(--gold-400)" />}
+        <div className="toast-container no-print" role="status" aria-live="polite">
+          <div className={`toast ${toast.type === 'error' ? 'toast-error' : ''}`}>
+            {toast.type === 'error' ? (
+              <AlertTriangle size={16} color="var(--danger)" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 size={16} color="var(--gold-400)" aria-hidden="true" />
+            )}
             <span>{toast.message}</span>
             <button
+              type="button"
               onClick={() => setToast(null)}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--slate-400)',
-                cursor: 'pointer',
-                marginLeft: '0.5rem',
-                display: 'flex',
-                alignItems: 'center'
-              }}
+              className="toast-close"
+              aria-label="Dismiss notification"
             >
               <X size={14} />
             </button>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

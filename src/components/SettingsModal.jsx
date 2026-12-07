@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { defaultCompanyDetails } from '../data/companyDetails';
 import { getDateTokens, getStoredSequences, setStartingSequence } from '../utils/invoiceNumber';
+import ConfirmDialog from './ConfirmDialog';
 
 export default function SettingsModal({
   isOpen,
@@ -23,6 +24,7 @@ export default function SettingsModal({
 }) {
   const [activeTab, setActiveTab] = useState('company'); // 'company' | 'bank' | 'tax'
   const [formData, setFormData] = useState({ ...companyDetails });
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   // Starting sequence configuration for current month
   const { key: currentMonthKey } = getDateTokens(new Date());
@@ -43,9 +45,12 @@ export default function SettingsModal({
   };
 
   const handleResetToDefault = () => {
-    if (window.confirm('Reset all company and bank details to preconfigured ASTITTVA defaults?')) {
-      setFormData({ ...defaultCompanyDetails });
-    }
+    setConfirmResetOpen(true);
+  };
+
+  const executeResetToDefault = () => {
+    setFormData({ ...defaultCompanyDetails });
+    setConfirmResetOpen(false);
   };
 
   return (
@@ -94,6 +99,7 @@ export default function SettingsModal({
             onClick={onClose}
             className="btn-icon-only"
             style={{ borderRadius: '50%' }}
+            aria-label="Close Settings Modal"
           >
             <X size={20} />
           </button>
@@ -492,6 +498,16 @@ export default function SettingsModal({
           </div>
         </form>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmResetOpen}
+        title="Reset Company & Bank Settings"
+        message="Reset all company and bank details to preconfigured ASTITTVA defaults?"
+        confirmText="Reset Defaults"
+        variant="warning"
+        onConfirm={executeResetToDefault}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
     </div>
   );
 }

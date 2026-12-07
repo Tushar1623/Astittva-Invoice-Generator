@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import CommissionDashboard from './CommissionDashboard';
+import ConfirmDialog from '../ConfirmDialog';
 
 const DEFAULT_POLICY = {
   companyName: 'ASTITTVA MARKETING PVT. LTD.',
@@ -102,6 +103,7 @@ export default function IncentivePolicyView({ onShowToast }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [teamEmployees, setTeamEmployees] = useState([]);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   // Calculator State
   const [calcRole, setCalcRole] = useState('SALES_EXECUTIVE');
@@ -174,28 +176,30 @@ export default function IncentivePolicyView({ onShowToast }) {
       if (res.success && res.policy) {
         setPolicy(res.policy);
         if (onShowToast) onShowToast('Incentive policy and slabs saved successfully to MongoDB Atlas!');
-        else alert('Incentive policy and slabs saved successfully to MongoDB Atlas!');
         setActiveTab('document');
       }
     } catch (err) {
-      alert(`Error saving policy: ${err.message}`);
+      if (onShowToast) onShowToast(`Error saving policy: ${err.message}`, 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleResetPolicy = async () => {
-    if (!window.confirm('Reset all slabs, numbers, and text to standard ASTITTVA MARKETING policy defaults?')) return;
+  const handleResetPolicy = () => {
+    setConfirmResetOpen(true);
+  };
+
+  const executeResetPolicy = async () => {
+    setConfirmResetOpen(false);
     setSaving(true);
     try {
       const res = await api.resetIncentivePolicy();
       if (res.success && res.policy) {
         setPolicy(res.policy);
         if (onShowToast) onShowToast('Policy successfully reset to official defaults!');
-        else alert('Policy successfully reset to official defaults!');
       }
     } catch (err) {
-      alert(err.message);
+      if (onShowToast) onShowToast(err.message, 'error');
     } finally {
       setSaving(false);
     }
@@ -1464,6 +1468,16 @@ export default function IncentivePolicyView({ onShowToast }) {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmResetOpen}
+        title="Reset Incentive Policy"
+        message="Reset all slabs, numbers, and text to standard ASTITTVA MARKETING policy defaults?"
+        confirmText="Reset Policy"
+        variant="warning"
+        onConfirm={executeResetPolicy}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
     </div>
   );
 }

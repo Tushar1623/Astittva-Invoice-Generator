@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { X, Trash2, RotateCcw, AlertTriangle, FileText, CheckCircle2 } from 'lucide-react';
 import { api } from '../services/api';
 import { formatINR } from '../utils/calculations';
+import ConfirmDialog from './ConfirmDialog';
 
 export default function TrashModal({ isOpen, onClose, onRestoreSuccess, onDeleteSuccess }) {
   const [trashList, setTrashList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [confirmTarget, setConfirmTarget] = useState(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -43,10 +45,14 @@ export default function TrashModal({ isOpen, onClose, onRestoreSuccess, onDelete
     }
   };
 
-  const handlePermanentDelete = async (id, invoiceNumber) => {
-    if (!window.confirm(`Are you sure you want to permanently delete invoice ${invoiceNumber}?\n\nNOTE: The database enforces a minimum retention of at least two invoice records at all times.`)) {
-      return;
-    }
+  const handlePermanentDelete = (id, invoiceNumber) => {
+    setConfirmTarget({ id, invoiceNumber });
+  };
+
+  const executePermanentDelete = async () => {
+    if (!confirmTarget) return;
+    const { id, invoiceNumber } = confirmTarget;
+    setConfirmTarget(null);
 
     try {
       const res = await api.permanentDeleteInvoice(id);
@@ -101,7 +107,7 @@ export default function TrashModal({ isOpen, onClose, onRestoreSuccess, onDelete
               Restore soft-deleted invoices or permanently purge records (requires administrator privileges).
             </p>
           </div>
-          <button onClick={onClose} className="btn-icon-only" style={{ borderRadius: '50%' }}>
+          <button onClick={onClose} className="btn-icon-only" style={{ borderRadius: '50%' }} aria-label="Close Trash Modal">
             <X size={20} />
           </button>
         </div>
@@ -190,6 +196,16 @@ export default function TrashModal({ isOpen, onClose, onRestoreSuccess, onDelete
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(confirmTarget)}
+        title="Permanently Delete Invoice"
+        message={confirmTarget ? `Are you sure you want to permanently delete invoice ${confirmTarget.invoiceNumber}?\n\nNOTE: The database enforces a minimum retention of at least two invoice records at all times.` : ''}
+        confirmText="Delete Permanently"
+        variant="danger"
+        onConfirm={executePermanentDelete}
+        onCancel={() => setConfirmTarget(null)}
+      />
     </div>
   );
 }

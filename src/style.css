@@ -1232,11 +1232,12 @@ body {
   position: fixed;
   bottom: 24px;
   right: 24px;
-  z-index: 1000;
+  z-index: 10010;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   pointer-events: none;
+  max-width: calc(100vw - 32px);
 }
 
 .toast {
@@ -1253,6 +1254,122 @@ body {
   box-shadow: 0 10px 25px -3px rgba(15, 23, 42, 0.3);
   border: 1px solid var(--gold-500);
   animation: slideInRight 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toast.toast-error {
+  border-color: var(--danger);
+}
+
+.toast-close {
+  background: transparent;
+  border: none;
+  color: var(--slate-400);
+  cursor: pointer;
+  margin-left: 0.35rem;
+  padding: 0.25rem;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.toast-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Reusable In-App Confirmation Dialog */
+.confirm-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 13, 22, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10005;
+  padding: 1.25rem;
+  animation: fadeIn 0.15s ease;
+}
+
+.confirm-dialog {
+  background: #ffffff;
+  border-radius: 14px;
+  max-width: 460px;
+  width: 100%;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.3);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.confirm-dialog-header {
+  padding: 1.1rem 1.35rem;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--slate-50);
+}
+
+.confirm-dialog-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.confirm-dialog-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.confirm-dialog-icon.danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.confirm-dialog-icon.warning {
+  background: #fef3c7;
+  color: var(--gold-600);
+}
+
+.confirm-dialog-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--slate-900);
+}
+
+.confirm-dialog-close {
+  border-radius: 50%;
+}
+
+.confirm-dialog-body {
+  padding: 1.25rem 1.35rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--slate-700);
+  white-space: pre-line;
+}
+
+.confirm-dialog-footer {
+  padding: 0.95rem 1.35rem;
+  border-top: 1px solid var(--border-color);
+  background: var(--slate-50);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
 }
 
 @keyframes slideInRight {
@@ -1977,5 +2094,38 @@ html, body {
   .action-btn {
     width: 28px;
     height: 28px;
+  }
+}
+
+/* ==========================================================================
+   ACCESSIBILITY, DISABLED STATES & REDUCED MOTION
+   ========================================================================== */
+.btn:disabled,
+.btn[aria-busy="true"] {
+  opacity: 0.62;
+  cursor: not-allowed;
+  pointer-events: none;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
