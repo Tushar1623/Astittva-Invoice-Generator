@@ -33,6 +33,18 @@ export default function App() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    const onExpired = () => {
+      localStorage.removeItem('astittva_token');
+      localStorage.removeItem('astittva_team_token');
+      setToken('');
+      setUser(null);
+      setError('Your session expired. Please sign in again.');
+    };
+    window.addEventListener('astittva:session-expired', onExpired);
+    return () => window.removeEventListener('astittva:session-expired', onExpired);
+  }, []);
+
+  useEffect(() => {
     if (token && !user) {
       api('/auth/me', { token })
         .then(setUser)

@@ -83,7 +83,14 @@ export default function App() {
   };
 
   useEffect(() => {
+    const handleSessionExpired = () => {
+      api.logout();
+      setCurrentUser(null);
+      showToast('Your session expired. Please sign in again.', 'error');
+    };
+    window.addEventListener('astittva:session-expired', handleSessionExpired);
     return () => {
+      window.removeEventListener('astittva:session-expired', handleSessionExpired);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);

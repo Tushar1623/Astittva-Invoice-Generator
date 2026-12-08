@@ -2,25 +2,42 @@ const PRIMARY_API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v
 const FALLBACK_API = 'http://localhost:5000/api/v1';
 
 export async function apiRaw(path, { token, ...opts } = {}) {
-  const authToken = token || localStorage.getItem('astittva_team_token') || localStorage.getItem('astittva_token');
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-    ...(opts.headers || {}),
+  const teamToken = localStorage.getItem('astittva_team_token');
+  const mainToken = localStorage.getItem('astittva_token');
+  const authToken = token || teamToken || mainToken;
+
+  const doFetch = async (bearer) => {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+      ...(opts.headers || {}),
+    };
+
+    try {
+      return await fetch(PRIMARY_API + path, { ...opts, headers });
+    } catch (err) {
+      if (PRIMARY_API !== FALLBACK_API) {
+        try {
+          return await fetch(FALLBACK_API + path, { ...opts, headers });
+        } catch (fallbackErr) {
+          throw Error('Failed to connect to Team Management backend server on port 5000 or 5001.');
+        }
+      }
+      throw Error('Failed to connect to backend server. Please verify port 5000 is running.');
+    }
   };
 
-  let res;
-  try {
-    res = await fetch(PRIMARY_API + path, { ...opts, headers });
-  } catch (err) {
-    if (PRIMARY_API !== FALLBACK_API) {
-      try {
-        res = await fetch(FALLBACK_API + path, { ...opts, headers });
-      } catch (fallbackErr) {
-        throw Error('Failed to connect to Team Management backend server on port 5000 or 5001.');
-      }
-    } else {
-      throw Error('Failed to connect to backend server. Please verify port 5000 is running.');
+  let res = await doFetch(authToken);
+
+  if (res.status === 401 && !path.startsWith('/auth/login')) {
+    if (teamToken && mainToken && authToken !== mainToken) {
+      localStorage.removeItem('astittva_team_token');
+      res = await doFetch(mainToken);
+    }
+    if (res.status === 401 && typeof window !== 'undefined') {
+      localStorage.removeItem('astittva_team_token');
+      localStorage.removeItem('astittva_token');
+      window.dispatchEvent(new CustomEvent('astittva:session-expired'));
     }
   }
 

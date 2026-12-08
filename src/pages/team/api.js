@@ -17,37 +17,45 @@ export function getTeamApiBase() {
 export const API = getTeamApiBase();
 
 export async function apiRaw(path, { token, ...opts } = {}) {
-  const authToken = token || localStorage.getItem('astittva_team_token') || localStorage.getItem('astittva_token');
+  const teamToken = localStorage.getItem('astittva_team_token');
+  const mainToken = localStorage.getItem('astittva_token');
+  const authToken = token || teamToken || mainToken;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const targetUrl = API + normalizedPath;
 
-  let res;
-  try {
-    res = await fetch(targetUrl, {
-      ...opts,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        ...(opts.headers || {}),
-      },
-    });
-  } catch (netErr) {
-    // If remote URL fails, attempt relative failover (useful if deployed behind a reverse proxy)
-    if (API.startsWith('http')) {
-      try {
-        res = await fetch(`/api/v1${normalizedPath}`, {
-          ...opts,
-          headers: {
-            'Content-Type': 'application/json',
-            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-            ...(opts.headers || {}),
-          },
-        });
-      } catch (fallbackErr) {
-        throw Error(`Network error connecting to Team API: ${netErr.message}`);
+  const doFetch = async (bearer) => {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+      ...(opts.headers || {}),
+    };
+
+    try {
+      return await fetch(targetUrl, { ...opts, headers });
+    } catch (netErr) {
+      // If remote URL fails, attempt relative failover (useful if deployed behind a reverse proxy)
+      if (API.startsWith('http')) {
+        try {
+          return await fetch(`/api/v1${normalizedPath}`, { ...opts, headers });
+        } catch (fallbackErr) {
+          throw Error(`Network error connecting to Team API: ${netErr.message}`);
+        }
       }
-    } else {
       throw Error(`Network error connecting to Team API: ${netErr.message}`);
+    }
+  };
+
+  let res = await doFetch(authToken);
+
+  // If the stored team token is expired/invalid, clear it and retry once with main astittva_token
+  if (res.status === 401 && !normalizedPath.startsWith('/auth/login')) {
+    if (teamToken && mainToken && authToken !== mainToken) {
+      localStorage.removeItem('astittva_team_token');
+      res = await doFetch(mainToken);
+    }
+    if (res.status === 401 && typeof window !== 'undefined') {
+      localStorage.removeItem('astittva_team_token');
+      window.dispatchEvent(new CustomEvent('astittva:session-expired'));
     }
   }
 
