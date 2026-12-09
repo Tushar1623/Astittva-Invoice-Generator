@@ -4,8 +4,8 @@ import { api } from '../services/api';
 import { getTeamApiBase } from '../pages/team/api';
 
 export default function Login({ onLoginSuccess }) {
-  const [identifier, setIdentifier] = useState('admin@astitva.com');
-  const [password, setPassword] = useState('Astitva@2026');
+  const [identifier, setIdentifier] = useState('admin@astittva.com');
+  const [password, setPassword] = useState('Astittva@2026');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
