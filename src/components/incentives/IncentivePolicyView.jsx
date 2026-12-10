@@ -31,11 +31,13 @@ const DEFAULT_POLICY = {
   companyName: 'ASTITTVA MARKETING PVT. LTD.',
   title: 'Sales & Marketing Incentive Policy',
   effectiveDate: '1st November, 2026',
-  incentiveCycle: 'Half-yearly',
+  incentiveCycle: 'Quarterly',
   policyAuthority: 'Management, Astittva Marketing Pvt. Ltd.',
   cycles: [
-    { name: 'Cycle 1', period: '1st April – 30th September', duration: '6 months' },
-    { name: 'Cycle 2', period: '1st October – 31st March', duration: '6 months' }
+    { name: 'Cycle 1', period: '1st April – 30th June', duration: '3 months' },
+    { name: 'Cycle 2', period: '1st July – 30th September', duration: '3 months' },
+    { name: 'Cycle 3', period: '1st October – 31st December', duration: '3 months' },
+    { name: 'Cycle 4', period: '1st January – 31st March', duration: '3 months' }
   ],
   eligibilityConditions: {
     minClientPaymentPercent: 20,
@@ -61,20 +63,20 @@ const DEFAULT_POLICY = {
     { ctcMultiplierMin: 15, ctcMultiplierMax: null, label: 'Above 15× CTC', ratePercent: 18 }
   ],
   managerPolicy: {
-    ownSalesStructure: 'Same marginal slab structure as Sales Executives, based on the Manager’s own half-yearly CTC.',
+    ownSalesStructure: '10% × max(0, Own Eligible Deal Value − (3 × Manager’s Quarterly Salary) − Telecaller Incentive)',
     teamIncentiveRatePercent: 5,
     teamSalaryDeductionMultiplier: 1,
-    teamIncentiveFormulaDescription: 'Manager’s Team Incentive = 5% × max (0, Team Revenue − Total Executive Half-Yearly Salaries)'
+    teamIncentiveFormulaDescription: 'Manager’s Team Incentive = 5% × max (0, Team Revenue − Total Sales Executive Salaries)'
   },
   gmPolicy: {
-    gmIncentiveRatePercent: 3,
-    gmSalaryDeductionMultiplier: 2,
-    gmIncentiveFormulaDescription: 'GM Incentive = 3% × max (0, Team Revenue − 2 × Total Half-Yearly Salaries of Executives and Manager)'
+    gmIncentiveRatePercent: 5,
+    gmSalaryDeductionMultiplier: 1,
+    gmIncentiveFormulaDescription: 'GM Incentive = 5% × max (0, Team Revenue − Total Sales Executive Salaries − Manager’s Quarterly Salary)'
   },
   generalTerms: [
     'Revenue verification: All eligible revenue shall be verified by Finance before incentive calculations are finalised.',
     'Management approval: Incentive calculations and payments are subject to final approval by Management.',
-    'Payment schedule: Approved incentives shall be processed after the completion of each half-yearly cycle, within the timeline communicated by Management.',
+    'Payment schedule: Approved incentives shall be processed after the completion of each quarterly cycle, within the timeline communicated by Management.',
     'Employee status: Employees must be actively employed on the incentive payout date, unless Management approves an exception in writing.',
     'Deal attribution: Revenue shall be credited to the employee or team officially recorded as responsible for the deal in the company’s CRM or other approved records.',
     'Cancellations and reversals: Deals cancelled, refunded, reversed, or found to be ineligible before payout shall be excluded from incentive calculations. Any subsequent adjustment or recovery shall be subject to applicable law and Management approval.',
@@ -1305,8 +1307,8 @@ export default function IncentivePolicyView({ onShowToast }) {
             </h2>
 
             <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', flexWrap: 'wrap', fontSize: '0.86rem', color: '#475569' }}>
-              <span><strong>Effective Date:</strong> {policy.effectiveDate}</span>
-              <span><strong>Incentive Cycle:</strong> {policy.incentiveCycle}</span>
+              <span><strong>Effective Date:</strong> 1st November, 2026</span>
+              <span><strong>Incentive Cycle:</strong> Quarterly</span>
               <span><strong>Policy Authority:</strong> {policy.policyAuthority}</span>
             </div>
           </div>
@@ -1318,11 +1320,12 @@ export default function IncentivePolicyView({ onShowToast }) {
             </h3>
             <ol style={{ paddingLeft: '1.25rem', margin: 0, fontSize: '0.88rem', lineHeight: '1.65', color: '#334155' }}>
               <li>
-                Incentives shall be calculated in two half-yearly cycles of six (6) months each:
+                Incentives shall be calculated in four quarterly cycles of three (3) months each:
                 <ul style={{ listStyleType: 'disc', paddingLeft: '1.2rem', marginTop: '4px' }}>
-                  {policy.cycles.map((c, i) => (
-                    <li key={i}><strong>{c.name}:</strong> {c.period} ({c.duration})</li>
-                  ))}
+                  <li><strong>Cycle 1:</strong> 1st April – 30th June (3 months)</li>
+                  <li><strong>Cycle 2:</strong> 1st July – 30th September (3 months)</li>
+                  <li><strong>Cycle 3:</strong> 1st October – 31st December (3 months)</li>
+                  <li><strong>Cycle 4:</strong> 1st January – 31st March (3 months)</li>
                 </ul>
               </li>
               <li>
@@ -1332,13 +1335,13 @@ export default function IncentivePolicyView({ onShowToast }) {
                 Upon successful completion of probation and confirmation as a permanent employee, the entire incentive accrued for the probation period, calculated from the date of joining, shall be paid together in a single lump-sum payment, subject to the terms of this policy.
               </li>
               <li>
-                Incentives shall be calculated and paid half-yearly, subject to revenue verification by Finance and approval by Management.
+                Incentives shall be calculated and paid quarterly, subject to revenue verification by Finance and approval by Management.
               </li>
               <li>
-                Only eligible revenue and deals recorded during the applicable incentive cycle shall be considered.
+                Only eligible revenue and deals recorded during the applicable quarterly incentive cycle shall be considered.
               </li>
               <li>
-                Unless otherwise approved in writing by Management, this policy applies to deals that meet the eligibility conditions on or after {policy.effectiveDate}.
+                Unless otherwise approved in writing by Management, this policy applies to deals that meet the eligibility conditions on or after 1st November, 2026.
               </li>
             </ol>
           </section>
@@ -1367,7 +1370,7 @@ export default function IncentivePolicyView({ onShowToast }) {
               3. Telecaller – Deal-Based Incentive
             </h3>
             <p style={{ fontSize: '0.88rem', margin: '0 0 10px', color: '#334155' }}>
-              Telecallers are eligible for incentives based on the total number of eligible deals completed during each six-month cycle.
+              Telecallers are eligible for incentives based on the total number of eligible deals completed during each three-month quarterly cycle.
             </p>
             <table style={{ width: '100%', maxWidth: '480px', borderCollapse: 'collapse', fontSize: '0.86rem', marginBottom: '10px' }}>
               <thead>
@@ -1386,8 +1389,8 @@ export default function IncentivePolicyView({ onShowToast }) {
               </tbody>
             </table>
             <div style={{ background: '#f8fafc', borderLeft: '4px solid #f59e0b', padding: '10px 14px', fontSize: '0.84rem', color: '#475569', marginBottom: '8px' }}>
-              <strong>Calculation Method:</strong> The applicable rate shall be determined by the total number of eligible deals achieved during the cycle. The applicable rate shall be paid for each eligible deal completed within that cycle.<br />
-              <em>Example: A Telecaller completes 8 eligible deals during the cycle: 8 deals × ₹5,000 = ₹40,000.</em>
+              <strong>Calculation Method:</strong> The applicable incentive rate shall be determined by the total number of eligible deals achieved during the quarter. The applicable rate shall be paid for each eligible deal completed within that quarter.<br />
+              <em>Example: A Telecaller completes 5 eligible deals during the quarterly cycle: 5 deals × ₹3,000 = ₹15,000.</em>
             </div>
             <p style={{ fontSize: '0.82rem', color: '#64748b', fontStyle: 'italic', margin: 0 }}>
               {policy.telecallerAbove15Text}
@@ -1397,30 +1400,17 @@ export default function IncentivePolicyView({ onShowToast }) {
           {/* Section 4 */}
           <section style={{ marginBottom: '1.75rem' }}>
             <h3 style={{ fontSize: '1.05rem', color: '#0f172a', borderBottom: '1px solid #cbd5e1', paddingBottom: '6px', margin: '0 0 10px', fontWeight: 700 }}>
-              4. Sales Executive – Slab-Wise Incentive
+              4. Sales Executive – Quarterly Incentive
             </h3>
             <p style={{ fontSize: '0.88rem', margin: '0 0 10px', color: '#334155' }}>
-              Sales Executives are eligible for incentives on their eligible half-yearly revenue as per the slabs below, determined with reference to their half-yearly Cost to Company (CTC).
+              Sales Executives shall earn an incentive equal to 10% of the net profit from eligible deals completed during the applicable quarterly cycle, after deducting three times the Executive’s quarterly salary and the applicable Telecaller incentive.
             </p>
-            <table style={{ width: '100%', maxWidth: '520px', borderCollapse: 'collapse', fontSize: '0.86rem', marginBottom: '10px' }}>
-              <thead>
-                <tr style={{ background: '#f1f5f9', color: '#0f172a', textAlign: 'left' }}>
-                  <th style={{ padding: '8px 12px', border: '1px solid #cbd5e1' }}>Half-Yearly Eligible Revenue</th>
-                  <th style={{ padding: '8px 12px', border: '1px solid #cbd5e1' }}>Incentive Rate</th>
-                </tr>
-              </thead>
-              <tbody>
-                {policy.salesExecutiveSlabs.map((s, idx) => (
-                  <tr key={idx}>
-                    <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', fontWeight: 600 }}>{s.label}</td>
-                    <td style={{ padding: '8px 12px', border: '1px solid #cbd5e1', color: '#b45309', fontWeight: 700 }}>{s.ratePercent}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div style={{ background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px 12px', fontSize: '0.84rem', fontFamily: 'monospace', color: '#0f172a', marginBottom: '10px' }}>
+              Net Profit = Eligible Deal Value − (3 × Quarterly Salary) − Telecaller Incentive<br />
+              Sales Executive Incentive = 10% × max (0, Net Profit)
+            </div>
             <div style={{ background: '#f8fafc', borderLeft: '4px solid #3b82f6', padding: '10px 14px', fontSize: '0.84rem', color: '#475569' }}>
-              <strong>Calculation Method:</strong> Incentive rates apply marginally. Each rate applies only to the revenue falling within its respective slab.<br />
-              <em>Example: Half-yearly CTC of ₹2,00,000 and ₹12,00,000 in eligible revenue: First ₹6,00,000 @ 5% (₹30,000) + Next ₹6,00,000 @ 10% (₹60,000) = Total ₹90,000.</em>
+              <strong>Worked Example:</strong> An Executive earns ₹20,000/month (QS ₹60,000), completes 5 deals × ₹2,00,000 = ₹10,00,000. Salary deduction (3 × ₹60,000) = ₹1,80,000; Telecaller incentive (5 × ₹3,000) = ₹15,000 → Net Profit ₹8,05,000 → <strong>Incentive (10%) = ₹80,500</strong>.
             </div>
           </section>
 
@@ -1430,26 +1420,26 @@ export default function IncentivePolicyView({ onShowToast }) {
               5. Sales Manager – Own Sales and Team Incentive
             </h3>
             <p style={{ fontSize: '0.88rem', margin: '0 0 6px', color: '#334155' }}>
-              <strong>A. Own-Sales Incentive:</strong> {policy.managerPolicy?.ownSalesStructure || 'Same marginal slab structure as Sales Executives, based on the Manager’s own half-yearly CTC.'}
+              <strong>A. Own-Sales Incentive:</strong> 10% × max (0, Own Eligible Deal Value − (3 × Manager’s Quarterly Salary) − Telecaller Incentive)
             </p>
             <p style={{ fontSize: '0.88rem', margin: '0 0 8px', color: '#334155' }}>
-              <strong>B. Team Incentive:</strong> The Sales Manager shall receive {policy.managerPolicy?.teamIncentiveRatePercent || 5}% of eligible team revenue remaining after deducting the aggregate half-yearly salaries of eligible Sales Executives reporting directly to the Manager.
+              <strong>B. Team Incentive:</strong> 5% × max (0, Team Revenue − Total Sales Executive Salaries). <em>Example: TeamRevenue ₹10,00,000 − Executive Salaries ₹1,00,000 = ₹9,00,000 → 5% = <strong>₹45,000</strong>.</em>
             </p>
-            <div style={{ background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px 12px', fontSize: '0.84rem', fontFamily: 'monospace', color: '#0f172a', marginBottom: '8px' }}>
-              Formula: {policy.managerPolicy?.teamIncentiveFormulaDescription || 'Manager’s Team Incentive = 5% × max (0, Team Revenue − Total Executive Half-Yearly Salaries)'}
-            </div>
           </section>
 
           {/* Section 6 */}
           <section style={{ marginBottom: '1.75rem' }}>
             <h3 style={{ fontSize: '1.05rem', color: '#0f172a', borderBottom: '1px solid #cbd5e1', paddingBottom: '6px', margin: '0 0 10px', fontWeight: 700 }}>
-              6. General Manager – Sales
+              6. General Manager – Team Incentive
             </h3>
             <p style={{ fontSize: '0.88rem', margin: '0 0 8px', color: '#334155' }}>
-              The General Manager shall receive {policy.gmPolicy?.gmIncentiveRatePercent || 3}% of eligible team revenue remaining after deducting twice the aggregate half-yearly salaries of the Sales Executives and Sales Manager in the team.
+              The General Manager shall receive 5% of eligible team revenue remaining after deducting the aggregate Sales Executive salary amount and the Manager’s quarterly salary.
             </p>
-            <div style={{ background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px 12px', fontSize: '0.84rem', fontFamily: 'monospace', color: '#0f172a' }}>
-              Formula: {policy.gmPolicy?.gmIncentiveFormulaDescription || 'GM Incentive = 3% × max (0, Team Revenue − 2 × Total Half-Yearly Salaries of Executives and Manager)'}
+            <div style={{ background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px 12px', fontSize: '0.84rem', fontFamily: 'monospace', color: '#0f172a', marginBottom: '8px' }}>
+              Formula: GM Incentive = 5% × max (0, Team Revenue − Total Sales Executive Salaries − Manager’s Quarterly Salary)
+            </div>
+            <div style={{ background: '#f8fafc', borderLeft: '4px solid #10b981', padding: '10px 14px', fontSize: '0.84rem', color: '#475569' }}>
+              <strong>Worked Example:</strong> Team Revenue ₹10,00,000 − Exec Salaries ₹1,00,000 − Manager QS ₹1,50,000 (₹50,000 × 3) = ₹7,50,000 → <strong>GM Incentive (5%) = ₹37,500</strong>.
             </div>
           </section>
 
