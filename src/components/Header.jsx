@@ -300,11 +300,13 @@ export default function Header({
               </button>
 
               <button
+                type="button"
                 onClick={() => handleSelectTab('templates')}
                 className={`subnav-tab-btn ${activeTab === 'templates' ? 'active' : ''}`}
+                aria-label="Invoice Templates"
               >
                 <FileText size={15} />
-                <span>Templates &amp; Items</span>
+                <span>Invoice Templates</span>
               </button>
             </nav>
 
@@ -461,9 +463,10 @@ export default function Header({
                       type="button"
                       onClick={() => handleSelectTab('templates')}
                       className={`mobile-nav-item ${activeTab === 'templates' ? 'active' : ''}`}
+                      aria-label="Invoice Templates"
                     >
                       <FileText size={16} />
-                      <span>Templates &amp; Items Library</span>
+                      <span>Invoice Templates</span>
                     </button>
                   </div>
                 </div>
