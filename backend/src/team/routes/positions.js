@@ -368,4 +368,23 @@ router.get('/:id/history', requireAuth, async (req, res, next) => {
   }
 });
 
+// DELETE /positions/:id — Refuse delete if any employee uses this position
+router.delete('/:id', requireAuth, allow('ADMIN'), async (req, res, next) => {
+  try {
+    const pos = await Position.findById(req.params.id);
+    if (!pos) return res.status(404).json({ success: false, message: 'Position not found' });
+    const inUseCount = await Employee.countDocuments({ position: pos._id, status: { $ne: 'TERMINATED' } });
+    if (inUseCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Cannot delete position "${pos.positionName}" because ${inUseCount} employee(s) are assigned to it. Deactivate it instead.`,
+      });
+    }
+    await Position.findByIdAndDelete(pos._id);
+    res.json({ success: true, message: 'Position deleted' });
+  } catch (e) {
+    next(e);
+  }
+});
+
 module.exports = router;

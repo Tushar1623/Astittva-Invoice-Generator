@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, DESIGNATIONS, DESIGNATION_LABELS, formatINR } from './api';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 export default function EmployeeProfilePage({ token, employeeId, userRole, canViewSalary, onBack, onOpenEmployee }) {
   const [emp, setEmp] = useState(null);
@@ -9,6 +10,9 @@ export default function EmployeeProfilePage({ token, employeeId, userRole, canVi
   const [positions, setPositions] = useState([]);
   const [managers, setManagers] = useState([]);
   const [modal, setModal] = useState(null); // 'edit' | 'promote' | 'transfer' | 'manager' | 'status' | 'exit' | 'salary'
+  const [editTab, setEditTab] = useState(null); // null | 'details' | 'position' | 'reporting' | 'compensation'
+  const [tabForm, setTabForm] = useState({});
+  const [reportingConfirm, setReportingConfirm] = useState(null);
   const [form, setForm] = useState({});
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -103,6 +107,119 @@ export default function EmployeeProfilePage({ token, employeeId, userRole, canVi
     }
   }
 
+  function openTabbedEditor(initialTab = 'details') {
+    setError('');
+    setMsg('');
+    setTabForm({
+      name: emp.name || '',
+      email: emp.email || '',
+      mobile: emp.mobile || '',
+      address: emp.address || '',
+      employmentType: emp.employmentType || 'FULL_TIME',
+      newDesignation: emp.designation || '',
+      newPositionId: emp.position?._id || '',
+      reportingType: emp.reportingType || 'STANDARD',
+      newManagerId: emp.reportingTo?._id || '',
+      effectiveDate: new Date().toISOString().slice(0, 10),
+      reason: '',
+      monthlySalary: emp.monthlySalary ?? 0,
+      salaryEffectiveDate: new Date().toISOString().slice(0, 10),
+      salaryStatus: emp.salaryStatus || 'ACTIVE',
+    });
+    setEditTab(initialTab);
+  }
+
+  async function submitTabbedSave(e) {
+    e.preventDefault();
+    setError('');
+    setMsg('');
+    try {
+      if (editTab === 'details') {
+        await api(`/employees/${employeeId}`, {
+          method: 'PUT',
+          token,
+          body: JSON.stringify({
+            name: tabForm.name,
+            email: tabForm.email,
+            mobile: tabForm.mobile,
+            address: tabForm.address,
+            employmentType: tabForm.employmentType,
+          }),
+        });
+        setMsg('Employee details updated.');
+        setEditTab(null);
+        await loadProfile();
+      } else if (editTab === 'position') {
+        await api(`/employees/${employeeId}/promote`, {
+          method: 'POST',
+          token,
+          body: JSON.stringify({
+            newDesignation: tabForm.newDesignation,
+            newPositionId: tabForm.newPositionId || undefined,
+            newReportingTo: tabForm.newManagerId || undefined,
+            effectiveDate: tabForm.effectiveDate,
+            reason: tabForm.reason || 'Position updated via Employee Editor',
+          }),
+        });
+        setMsg('Position updated with effective date and history logged.');
+        setEditTab(null);
+        await loadProfile();
+      } else if (editTab === 'reporting') {
+        const impact = await api(`/employees/${employeeId}/change-manager/preview`, {
+          method: 'POST',
+          token,
+          body: JSON.stringify({
+            newManagerId: tabForm.newManagerId || null,
+            reportingType: tabForm.reportingType,
+          }),
+        });
+        setReportingConfirm({
+          impact,
+          payload: {
+            newManagerId: tabForm.newManagerId || null,
+            reportingType: tabForm.reportingType,
+            effectiveDate: tabForm.effectiveDate,
+            reason: tabForm.reason || 'Reporting line updated via Employee Editor',
+          },
+        });
+      } else if (editTab === 'compensation' && isAdmin) {
+        await api(`/employees/${employeeId}/salary`, {
+          method: 'PUT',
+          token,
+          body: JSON.stringify({
+            monthlySalary: Number(tabForm.monthlySalary),
+            salaryEffectiveDate: tabForm.salaryEffectiveDate,
+            salaryStatus: tabForm.salaryStatus,
+            reason: tabForm.reason || 'Compensation updated',
+          }),
+        });
+        setMsg('Compensation updated.');
+        setEditTab(null);
+        await loadProfile();
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function confirmReportingChange() {
+    if (!reportingConfirm) return;
+    const { payload } = reportingConfirm;
+    setReportingConfirm(null);
+    try {
+      await api(`/employees/${employeeId}/change-manager`, {
+        method: 'POST',
+        token,
+        body: JSON.stringify(payload),
+      });
+      setMsg('Reporting line updated and history logged.');
+      setEditTab(null);
+      await loadProfile();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   if (!emp && error) return <p className="error">{error}</p>;
   if (!emp) return <p className="muted">Loading employee profile...</p>;
 
@@ -116,7 +233,8 @@ export default function EmployeeProfilePage({ token, employeeId, userRole, canVi
         </div>
         {canManage && (
           <div className="actions-row">
-            <button className="secondary sm" onClick={() => openModal('edit')}>Edit</button>
+            <button className="sm" onClick={() => openTabbedEditor('details')}>Edit Employee (Tabbed)</button>
+            <button className="secondary sm" onClick={() => openModal('edit')}>Quick Edit</button>
             {isAdmin && <button className="sm" onClick={() => openModal('salary')}>Edit Salary</button>}
             <button className="sm" onClick={() => openModal('promote')}>Promote / Change Role</button>
             {isAdmin && <button className="secondary sm" onClick={() => openModal('transfer')}>Transfer Branch</button>}
@@ -129,6 +247,107 @@ export default function EmployeeProfilePage({ token, employeeId, userRole, canVi
 
       {error && <p className="error">{error}</p>}
       {msg && <p className="success">{msg}</p>}
+
+      {editTab && (
+        <section className="panel wide" style={{ marginBottom: 16 }}>
+          <div className="actions-row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+            <div className="actions-row">
+              <button type="button" className={editTab === 'details' ? 'sm' : 'secondary sm'} onClick={() => setEditTab('details')}>Details</button>
+              <button type="button" className={editTab === 'position' ? 'sm' : 'secondary sm'} onClick={() => setEditTab('position')}>Position</button>
+              <button type="button" className={editTab === 'reporting' ? 'sm' : 'secondary sm'} onClick={() => setEditTab('reporting')}>Reporting</button>
+              {isAdmin && (
+                <button type="button" className={editTab === 'compensation' ? 'sm' : 'secondary sm'} onClick={() => setEditTab('compensation')}>Compensation</button>
+              )}
+            </div>
+            <button type="button" className="secondary sm" onClick={() => setEditTab(null)}>Close Editor</button>
+          </div>
+
+          <form onSubmit={submitTabbedSave} className="grid-2">
+            {editTab === 'details' && (
+              <>
+                <label>Employee ID (Read-Only)<input value={emp.employeeId} readOnly disabled /></label>
+                <label>Full Name<input value={tabForm.name} onChange={(e) => setTabForm({ ...tabForm, name: e.target.value })} required /></label>
+                <label>Email<input type="email" value={tabForm.email} onChange={(e) => setTabForm({ ...tabForm, email: e.target.value })} required /></label>
+                <label>Mobile<input value={tabForm.mobile} onChange={(e) => setTabForm({ ...tabForm, mobile: e.target.value })} required /></label>
+                <label>Employment Type
+                  <select value={tabForm.employmentType} onChange={(e) => setTabForm({ ...tabForm, employmentType: e.target.value })}>
+                    <option value="FULL_TIME">FULL_TIME</option>
+                    <option value="PART_TIME">PART_TIME</option>
+                    <option value="CONTRACT">CONTRACT</option>
+                  </select>
+                </label>
+                <label>Address<input value={tabForm.address} onChange={(e) => setTabForm({ ...tabForm, address: e.target.value })} /></label>
+              </>
+            )}
+
+            {editTab === 'position' && (
+              <>
+                <label>Employee ID (Read-Only)<input value={emp.employeeId} readOnly disabled /></label>
+                <label>Designation
+                  <select value={tabForm.newDesignation} onChange={(e) => setTabForm({ ...tabForm, newDesignation: e.target.value })}>
+                    {DESIGNATIONS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+                  </select>
+                </label>
+                <label>Position
+                  <select value={tabForm.newPositionId} onChange={(e) => setTabForm({ ...tabForm, newPositionId: e.target.value })}>
+                    <option value="">-- Keep / Auto --</option>
+                    {positions.map((p) => <option key={p._id} value={p._id}>{p.positionId} · {p.positionName}</option>)}
+                  </select>
+                </label>
+                <label>Effective From<input type="date" value={tabForm.effectiveDate} onChange={(e) => setTabForm({ ...tabForm, effectiveDate: e.target.value })} required /></label>
+                <label>Reason<input value={tabForm.reason} onChange={(e) => setTabForm({ ...tabForm, reason: e.target.value })} placeholder="Promotion / role change reason" /></label>
+              </>
+            )}
+
+            {editTab === 'reporting' && (
+              <>
+                <label>Employee ID (Read-Only)<input value={emp.employeeId} readOnly disabled /></label>
+                <label>Reporting Type
+                  <select value={tabForm.reportingType} onChange={(e) => setTabForm({ ...tabForm, reportingType: e.target.value })}>
+                    <option value="STANDARD">STANDARD</option>
+                    <option value="DIRECT_GM">DIRECT_GM</option>
+                  </select>
+                </label>
+                <label>Reporting Manager
+                  <select value={tabForm.newManagerId} onChange={(e) => setTabForm({ ...tabForm, newManagerId: e.target.value })}>
+                    <option value="">-- None / Top Level --</option>
+                    {managers.map((m) => (
+                      <option key={m._id} value={m._id}>{m.name} ({m.employeeId} · {DESIGNATION_LABELS[m.designation] || m.designation})</option>
+                    ))}
+                  </select>
+                </label>
+                <label>Effective From<input type="date" value={tabForm.effectiveDate} onChange={(e) => setTabForm({ ...tabForm, effectiveDate: e.target.value })} required /></label>
+                <label>Reason<input value={tabForm.reason} onChange={(e) => setTabForm({ ...tabForm, reason: e.target.value })} placeholder="Reason for reporting change" /></label>
+              </>
+            )}
+
+            {editTab === 'compensation' && isAdmin && (
+              <>
+                <label>Employee ID (Read-Only)<input value={emp.employeeId} readOnly disabled /></label>
+                <label>Monthly Salary (₹)<input type="number" min="0" value={tabForm.monthlySalary} onChange={(e) => setTabForm({ ...tabForm, monthlySalary: e.target.value })} required /></label>
+                <label>Annual CTC Preview (₹)<input value={formatINR(Number(tabForm.monthlySalary || 0) * 12)} readOnly disabled /></label>
+                <label>Effective Date<input type="date" value={tabForm.salaryEffectiveDate} onChange={(e) => setTabForm({ ...tabForm, salaryEffectiveDate: e.target.value })} required /></label>
+                <label>Reason<input value={tabForm.reason} onChange={(e) => setTabForm({ ...tabForm, reason: e.target.value })} placeholder="Salary revision reason" /></label>
+              </>
+            )}
+
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+              <button type="button" className="secondary" onClick={() => setEditTab(null)}>Cancel</button>
+              <button type="submit">{editTab === 'reporting' ? 'Check Impact & Save Reporting' : 'Save Changes'}</button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      <ConfirmDialog
+        isOpen={Boolean(reportingConfirm)}
+        title="Confirm Reporting Line Change"
+        message={reportingConfirm ? `New Manager: ${reportingConfirm.impact.newManagerName}\nDirect reports moving with ${reportingConfirm.impact.employeeName}: ${reportingConfirm.impact.directReportsCount}\nNew manager's direct span after change: ${reportingConfirm.impact.newManagerSpan}\n\nProceed and log reporting history?` : ''}
+        confirmText="Confirm Reporting Change"
+        variant="warning"
+        onConfirm={confirmReportingChange}
+        onCancel={() => setReportingConfirm(null)}
+      />
 
       <div className="grid-2" style={{ marginBottom: 16 }}>
         <section className="panel wide">

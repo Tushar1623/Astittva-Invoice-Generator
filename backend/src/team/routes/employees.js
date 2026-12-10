@@ -15,6 +15,7 @@ const {
 const { requireAuth, allow } = require('../auth');
 const { nextEmployeeId, nextPositionId, DESIGNATION_LEVELS } = require('../ids');
 const { validateReportingRule, calculateAnnualCTC } = require('../hierarchyRules');
+const { evaluateReportingChange } = require('../../modules/team/reporting');
 
 const router = express.Router();
 
@@ -791,6 +792,56 @@ router.post(
       res.json({ success: true, data: sanitizeEmployee(emp, req.user) });
     } catch (e) {
       if (e.status) return res.status(e.status).json({ success: false, message: e.message });
+      next(e);
+    }
+  }
+);
+
+// POST /employees/:id/change-manager/preview — Validate & compute impact before save
+router.post(
+  '/:id/change-manager/preview',
+  requireAuth,
+  allow('ADMIN', 'GENERAL_MANAGER', 'MANAGER'),
+  async (req, res, next) => {
+    try {
+      const { newManagerId, reportingType, allowCrossDivision } = req.body || {};
+      const emp = await Employee.findById(req.params.id).lean();
+      if (!emp) return res.status(404).json({ success: false, message: 'Employee not found' });
+      if (!canAccessBranch(req.user, emp.branch)) {
+        return res.status(403).json({ success: false, message: 'Access denied' });
+      }
+
+      const nextReportingType = reportingType || emp.reportingType || 'STANDARD';
+      const resolvedManagerId =
+        nextReportingType === 'DIRECT_GM' ? newManagerId || emp.generalManager : newManagerId || null;
+
+      const allEmployees = await Employee.find({ status: 'ACTIVE' })
+        .select('_id employeeId name designation division reportingTo status')
+        .lean();
+
+      const newManager = resolvedManagerId
+        ? allEmployees.find((e) => String(e._id) === String(resolvedManagerId)) ||
+          (await Employee.findById(resolvedManagerId).select('_id employeeId name designation division reportingTo status').lean())
+        : null;
+
+      if (resolvedManagerId && !newManager) {
+        return res.status(404).json({ success: false, message: 'Reporting manager not found' });
+      }
+
+      const result = evaluateReportingChange({
+        employee: emp,
+        newManager,
+        allEmployees,
+        reportingType: nextReportingType,
+        allowCrossDivision,
+      });
+
+      if (!result.valid) {
+        return res.status(result.status || 400).json({ success: false, message: result.message });
+      }
+
+      res.json({ success: true, data: result.impact });
+    } catch (e) {
       next(e);
     }
   }

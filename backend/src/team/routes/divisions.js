@@ -283,4 +283,23 @@ router.patch('/:id/status', requireAuth, allow('ADMIN'), async (req, res, next) 
   }
 });
 
+// DELETE /divisions/:id — Refuse delete if any employee uses this division
+router.delete('/:id', requireAuth, allow('ADMIN'), async (req, res, next) => {
+  try {
+    const div = await Division.findById(req.params.id);
+    if (!div) return res.status(404).json({ success: false, message: 'Division not found' });
+    const inUseCount = await Employee.countDocuments({ division: div._id });
+    if (inUseCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Cannot delete division "${div.divisionName}" because ${inUseCount} employee(s) belong to it.`,
+      });
+    }
+    await Division.findByIdAndDelete(div._id);
+    res.json({ success: true, message: 'Division deleted' });
+  } catch (e) {
+    next(e);
+  }
+});
+
 module.exports = router;
