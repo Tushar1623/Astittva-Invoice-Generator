@@ -331,10 +331,82 @@ function createPolicyVersionsService(repo = createMongooseRepo(), fallbackConten
   };
 }
 
+function diffPolicyContent(contentA = {}, contentB = {}) {
+  const diffs = [];
+  const walk = (a, b, prefix = '') => {
+    if (a === b) return;
+    if (a && b && typeof a === 'object' && typeof b === 'object') {
+      if (Array.isArray(a) || Array.isArray(b)) {
+        const len = Math.max(Array.isArray(a) ? a.length : 0, Array.isArray(b) ? b.length : 0);
+        for (let i = 0; i < len; i += 1) {
+          walk(a?.[i], b?.[i], `${prefix}[${i}]`);
+        }
+        return;
+      }
+      const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+      for (const k of keys) {
+        walk(a[k], b[k], prefix ? `${prefix}.${k}` : k);
+      }
+      return;
+    }
+    diffs.push({ path: prefix, from: a ?? null, to: b ?? null });
+  };
+  walk(contentA, contentB);
+  return diffs;
+}
+
+function previewPolicyComparison(versions = [], inputs = {}) {
+  const previews = versions.map((v) => {
+    const calc = calculatePolicyIncentive(inputs, v.content || {});
+    return {
+      versionId: String(v._id || v.id || ''),
+      version: v.version,
+      status: v.status,
+      effectiveFrom: v.effectiveFrom || '',
+      changeNote: v.changeNote || '',
+      result: calc,
+    };
+  });
+
+  let comparison = null;
+  if (previews.length >= 2) {
+    const base = previews[0];
+    const target = previews[1];
+    const baseSlabs = base.result.breakdown || base.result.ownSalesBreakdown || [];
+    const targetSlabs = target.result.breakdown || target.result.ownSalesBreakdown || [];
+    const maxLen = Math.max(baseSlabs.length, targetSlabs.length);
+    const slabDiffs = [];
+    for (let i = 0; i < maxLen; i += 1) {
+      const sA = baseSlabs[i] || { label: `Slab ${i + 1}`, ratePercent: 0, incentive: 0 };
+      const sB = targetSlabs[i] || { label: `Slab ${i + 1}`, ratePercent: 0, incentive: 0 };
+      slabDiffs.push({
+        label: sB.label || sA.label,
+        baseIncentive: sA.incentive || 0,
+        targetIncentive: sB.incentive || 0,
+        delta: (sB.incentive || 0) - (sA.incentive || 0),
+        baseRatePercent: sA.ratePercent ?? null,
+        targetRatePercent: sB.ratePercent ?? null,
+      });
+    }
+
+    comparison = {
+      baseVersionId: base.versionId,
+      targetVersionId: target.versionId,
+      payoutDelta: (target.result.calculatedIncentive || 0) - (base.result.calculatedIncentive || 0),
+      slabDiffs,
+      fieldDiffs: diffPolicyContent(versions[0].content || {}, versions[1].content || {}),
+    };
+  }
+
+  return { previews, comparison };
+}
+
 module.exports = {
   getPolicyVersionModel,
   getCommissionRunModel,
   getNextCycleStartDate,
   createMongooseRepo,
   createPolicyVersionsService,
+  diffPolicyContent,
+  previewPolicyComparison,
 };

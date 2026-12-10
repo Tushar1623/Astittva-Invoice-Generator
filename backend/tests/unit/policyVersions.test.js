@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createPolicyVersionsService, getNextCycleStartDate } = require('../../src/modules/incentives/policyVersions');
+const { createPolicyVersionsService, getNextCycleStartDate, previewPolicyComparison } = require('../../src/modules/incentives/policyVersions');
 
 const BASE_CONTENT = {
   telecallerSlabs: [
@@ -160,4 +160,22 @@ test('getNextCycleStartDate returns Apr 1 or Oct 1', () => {
   assert.equal(getNextCycleStartDate('2026-02-15'), '2026-04-01');
   assert.equal(getNextCycleStartDate('2026-06-15'), '2026-10-01');
   assert.equal(getNextCycleStartDate('2026-12-10'), '2027-04-01');
+});
+
+test('previewPolicyComparison matches two separate single-version previews and computes slab + field diffs', () => {
+  const v1 = { _id: 'pv_1', version: 1, status: 'ARCHIVED', effectiveFrom: '2026-10-01', changeNote: 'v1', content: BASE_CONTENT };
+  const modified = JSON.parse(JSON.stringify(BASE_CONTENT));
+  modified.salesExecutiveSlabs[0].ratePercent = 8;
+  const v2 = { _id: 'pv_2', version: 2, status: 'PUBLISHED', effectiveFrom: '2027-04-01', changeNote: 'Raise slab 1 to 8%', content: modified };
+
+  const inputs = { role: 'SALES_EXECUTIVE', halfYearlyCtc: 200000, eligibleRevenue: 900000 };
+  const single1 = previewPolicyComparison([v1], inputs).previews[0];
+  const single2 = previewPolicyComparison([v2], inputs).previews[0];
+  const compare = previewPolicyComparison([v1, v2], inputs);
+
+  assert.equal(compare.previews[0].result.calculatedIncentive, single1.result.calculatedIncentive);
+  assert.equal(compare.previews[1].result.calculatedIncentive, single2.result.calculatedIncentive);
+  assert.equal(compare.comparison.payoutDelta, single2.result.calculatedIncentive - single1.result.calculatedIncentive);
+  assert.equal(compare.comparison.slabDiffs[0].delta, 18000); // 600k * (8%-5%) = 18,000
+  assert.ok(compare.comparison.fieldDiffs.some((d) => d.path === 'salesExecutiveSlabs[0].ratePercent' && d.from === 5 && d.to === 8));
 });

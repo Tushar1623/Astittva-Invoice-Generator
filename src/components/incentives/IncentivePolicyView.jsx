@@ -23,6 +23,7 @@ import { api } from '../../services/api';
 import ConfirmDialog from '../ConfirmDialog';
 
 const CommissionDashboard = lazy(() => import('./CommissionDashboard'));
+const PolicyVersionCalculator = lazy(() => import('./PolicyVersionCalculator'));
 
 const DEFAULT_POLICY = {
   companyName: 'ASTITTVA MARKETING PVT. LTD.',
@@ -357,6 +358,27 @@ export default function IncentivePolicyView({ onShowToast }) {
           >
             <Calculator size={16} />
             <span>Live Calculator</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('version-compare')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              borderRadius: '8px',
+              border: activeTab === 'version-compare' ? '1px solid #10b981' : '1px solid #334155',
+              background: activeTab === 'version-compare' ? '#064e3b' : '#1e293b',
+              color: activeTab === 'version-compare' ? '#a7f3d0' : '#cbd5e1',
+              fontWeight: 600,
+              fontSize: '0.86rem',
+              cursor: 'pointer'
+            }}
+          >
+            <TrendingUp size={16} />
+            <span>Version Compare &amp; Diff</span>
           </button>
 
           <button
@@ -1450,6 +1472,13 @@ export default function IncentivePolicyView({ onShowToast }) {
         </div>
       )}
 
+      {activeTab === 'version-compare' && (
+        <Suspense fallback={<div className="card empty-state-box" role="status">Loading Version Calculator...</div>}>
+          <PolicyVersionCalculator employees={teamEmployees} />
+        </Suspense>
+      )}
+
+      {/* Confirm Reset Dialog */}
       <ConfirmDialog
         isOpen={confirmResetOpen}
         title="Reset Incentive Policy"

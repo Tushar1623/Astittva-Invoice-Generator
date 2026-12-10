@@ -3065,6 +3065,41 @@ html, body {
   }
 }
 
+.policy-calc-panel {
+  padding: 1.5rem;
+}
+
+.policy-calc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.policy-calc-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--slate-900);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.policy-calc-sub {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.policy-calc-toggles {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 /* ==========================================================================
    ACCESSIBILITY, DISABLED STATES & REDUCED MOTION
    ========================================================================== */

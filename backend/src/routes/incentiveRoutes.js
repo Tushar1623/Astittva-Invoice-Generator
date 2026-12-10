@@ -1,7 +1,7 @@
 const express = require('express');
 const IncentivePolicy = require('../models/IncentivePolicy');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
-const { createPolicyVersionsService } = require('../modules/incentives/policyVersions');
+const { createPolicyVersionsService, previewPolicyComparison } = require('../modules/incentives/policyVersions');
 const { calculatePolicyIncentive } = require('../modules/incentives/domain/calculate');
 
 const router = express.Router();
@@ -653,6 +653,29 @@ router.get('/runs/:runId', requireAuth, async (req, res, next) => {
   try {
     const run = await policyVersionsService.getRun(req.params.runId);
     res.json({ success: true, run });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/calculate/preview', requireAuth, async (req, res, next) => {
+  try {
+    const { versionIds = [], inputs = {} } = req.body || {};
+    if (!Array.isArray(versionIds) || versionIds.length === 0) {
+      return res.status(400).json({ success: false, error: 'versionIds array is required.' });
+    }
+    const versions = [];
+    for (const id of versionIds) {
+      if (id === 'current') {
+        let p = await IncentivePolicy.findById('default_incentive_policy').lean();
+        if (!p) p = new IncentivePolicy({ _id: 'default_incentive_policy' }).toObject();
+        versions.push({ _id: 'current', version: 0, status: 'PUBLISHED', effectiveFrom: '', changeNote: 'Active policy', content: p });
+      } else {
+        versions.push(await policyVersionsService.getVersion(id));
+      }
+    }
+    const preview = previewPolicyComparison(versions, inputs);
+    res.json({ success: true, ...preview });
   } catch (err) {
     next(err);
   }
