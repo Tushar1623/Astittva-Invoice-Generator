@@ -17,6 +17,12 @@ const {
   validateBankAccount,
   CONFIGURED_BANK_ACCOUNTS 
 } = require('../config/bankAccounts');
+const {
+  createTemplatesAndItemsService,
+  snapshotTemplateFields,
+} = require('../modules/invoicing/templatesAndItems');
+
+const templatesService = createTemplatesAndItemsService();
 
 /**
  * Resolve and validate selected bank account for invoice snapshot.
@@ -288,6 +294,20 @@ async function createInvoice(req, res) {
     }
     const bankSnapshot = bankResolution.snapshot;
 
+    // Resolve optional templateId and freeze snapshot on invoice
+    let templateId = data.templateId ? String(data.templateId) : null;
+    let templateVersion = data.templateVersion ? Number(data.templateVersion) : null;
+    let templateSnapshot = data.templateSnapshot || null;
+    if (templateId && !templateSnapshot) {
+      try {
+        const tpl = await templatesService.getTemplate(templateId, templateVersion);
+        templateSnapshot = snapshotTemplateFields(tpl);
+        templateVersion = tpl.version;
+      } catch (tplErr) {
+        return res.status(tplErr.status || 400).json({ success: false, error: tplErr.message });
+      }
+    }
+
     const newInvoice = {
       invoiceNumber,
       serialNumber: serialNumber || 1,
@@ -314,6 +334,7 @@ async function createInvoice(req, res) {
       companySnapshot: data.companySnapshot || null,
       teamEmployeeId: (data.teamEmployeeId || '').trim(),
       teamEmployeeName: (data.teamEmployeeName || '').trim(),
+      ...(templateId ? { templateId, templateVersion, templateSnapshot } : {}),
       status: 'active',
       isImported: Boolean(data.isImported),
       importFileId: data.importFileId || null,
