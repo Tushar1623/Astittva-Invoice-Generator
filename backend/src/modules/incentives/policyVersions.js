@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { calculatePolicyIncentive } = require('./domain/calculate');
+const teamModule = require('../team');
 
 const PolicyVersionSchema = new mongoose.Schema({
   policyKey: { type: String, default: 'default', index: true },
@@ -242,6 +243,7 @@ function createPolicyVersionsService(repo = createMongooseRepo(), fallbackConten
       invoices = [],
       createdBy = 'admin',
       policyKey = 'default',
+      reportingHistoryByEmpId = null,
     }) {
       const start = cycleStartDate || (cycle === 'Cycle 1' ? `${year}-04-01` : `${year}-10-01`);
       const cycleKey = `${year}-${cycle}`;
@@ -249,17 +251,65 @@ function createPolicyVersionsService(repo = createMongooseRepo(), fallbackConten
       const policyContent = policyVersion.content || fallbackContent;
 
       const empInvoiceMap = new Map();
+      const teamRevenueByMgrId = new Map();
+      const execSalariesByMgrId = new Map();
+      const mgrSalariesByGmId = new Map();
+      const seenReportForMgr = new Set();
       const unassignedInvoices = [];
+
+      const findEmployeeByRef = (ref) => {
+        if (!ref) return null;
+        const s = String(ref);
+        return employees.find((e) => e.employeeId === s || String(e._id) === s) || null;
+      };
+
+      const resolveReporting = async (emp, dateStr) => {
+        const hasPreloaded = reportingHistoryByEmpId !== null && reportingHistoryByEmpId !== undefined;
+        if (hasPreloaded) {
+          const hist = reportingHistoryByEmpId instanceof Map
+            ? (reportingHistoryByEmpId.get(emp.employeeId) || [])
+            : (reportingHistoryByEmpId[emp.employeeId] || []);
+          return teamModule.readPort.getReportingLineOn(emp.employeeId, dateStr, {
+            employee: emp,
+            historyEntries: hist,
+          });
+        }
+        if (mongoose.connection?.readyState === 1) {
+          return teamModule.readPort.getReportingLineOn(emp.employeeId, dateStr);
+        }
+        return teamModule.readPort.getReportingLineOn(emp.employeeId, dateStr, {
+          employee: emp,
+          historyEntries: [],
+        });
+      };
+
       for (const emp of employees) {
         empInvoiceMap.set(emp.employeeId, []);
+        teamRevenueByMgrId.set(emp.employeeId, 0);
+        execSalariesByMgrId.set(emp.employeeId, 0);
+        mgrSalariesByGmId.set(emp.employeeId, 0);
       }
 
       for (const inv of invoices) {
-        const matched = inv.teamEmployeeId
-          ? employees.find((e) => e.employeeId === inv.teamEmployeeId || String(e._id) === inv.teamEmployeeId)
-          : null;
+        const matched = inv.teamEmployeeId ? findEmployeeByRef(inv.teamEmployeeId) : null;
         if (matched) {
           empInvoiceMap.get(matched.employeeId).push(inv);
+          const invAmount = Number(inv.financials?.taxableAmount) || (Number(inv.pricePerUnit) * (Number(inv.quantity) || 1)) || 0;
+          const reporting = await resolveReporting(matched, inv.invoiceDate || start);
+          const mgr = reporting?.reportingTo ? findEmployeeByRef(reporting.reportingTo) : null;
+          if (mgr) {
+            teamRevenueByMgrId.set(mgr.employeeId, (teamRevenueByMgrId.get(mgr.employeeId) || 0) + invAmount);
+            const pairKey = `${mgr.employeeId}::${matched.employeeId}`;
+            if (!seenReportForMgr.has(pairKey)) {
+              seenReportForMgr.add(pairKey);
+              const reportHalfYearlyCtc = (Number(matched.monthlySalary) || 0) * 6;
+              if (['MANAGER', 'DEPUTY_MANAGER', 'SALES_MANAGER'].includes(matched.designation)) {
+                mgrSalariesByGmId.set(mgr.employeeId, (mgrSalariesByGmId.get(mgr.employeeId) || 0) + reportHalfYearlyCtc);
+              } else {
+                execSalariesByMgrId.set(mgr.employeeId, (execSalariesByMgrId.get(mgr.employeeId) || 0) + reportHalfYearlyCtc);
+              }
+            }
+          }
         } else {
           unassignedInvoices.push({
             _id: String(inv._id || ''),
@@ -283,6 +333,9 @@ function createPolicyVersionsService(repo = createMongooseRepo(), fallbackConten
           monthlySalary,
           halfYearlyCtc,
           eligibleRevenue: totalRevenue,
+          teamRevenue: teamRevenueByMgrId.get(emp.employeeId) || 0,
+          executiveSalaries: execSalariesByMgrId.get(emp.employeeId) || 0,
+          managerSalary: mgrSalariesByGmId.get(emp.employeeId) || 0,
         }, policyContent);
 
         return {
