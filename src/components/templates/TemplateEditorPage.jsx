@@ -14,6 +14,21 @@ import {
 import InvoicePreview from '../InvoicePreview';
 import { defaultBankAccounts } from '../../data/companyDetails';
 import { calculateInvoiceFinancials } from '../../utils/calculations';
+import { renderItemDescription, ALLOWED_PLACEHOLDERS } from '../../utils/templatePattern';
+
+const DEFAULT_PATTERN =
+  'Client name - {clientName}\nBooking Date : {bookingDate}\nUnit No. : {unitNo}\nBrokerage @ {brokeragePercent}%\nCV - {cvAmount}';
+
+const DEFAULT_COMPANY = {
+  name: 'ASTITTVA MARKETING Pvt Ltd',
+  tagline: 'Real Estate Marketing & Brokerage Consultants',
+  address: 'Kolkata, West Bengal',
+  gst: '19ABFCA7189M1ZV',
+  state: '19 - West Bengal',
+  rera: 'WBRERA/A/NOR/2026/001132',
+  phone: '',
+  email: '',
+};
 
 function getAuthHeaders() {
   const token = localStorage.getItem('astittva_token') || localStorage.getItem('astittva_team_token') || '';
@@ -35,15 +50,25 @@ export default function TemplateEditorPage({ companyDetails, onShowToast }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
+  const [editorSection, setEditorSection] = useState('basics'); // 'basics' | 'company' | 'tax' | 'pattern' | 'terms'
 
   const [form, setForm] = useState({
     name: 'ASTITTVA Standard Tax Invoice',
     description: '',
     isDefault: false,
     version: 1,
+    company: { ...DEFAULT_COMPANY },
     bankAccountKey: 'account_1',
+    placeOfSupply: 'West Bengal',
+    hsnSac: '1218',
+    quantity: 1,
+    brokeragePercent: 3,
+    gstRates: { cgst: 9, sgst: 9 },
+    roundOff: 'NEAREST_RUPEE',
+    itemDescriptionPattern: DEFAULT_PATTERN,
     terms: ['Payment due within 15 days of invoice date.', 'All disputes subject to Kolkata jurisdiction.'],
     notes: '',
+    signatoryLabel: 'Authorised Signatory',
     defaultGstRate: 18,
     lineItemDefaults: [],
     columns: { hsnSac: true, unit: false, discount: false },
@@ -88,15 +113,26 @@ export default function TemplateEditorPage({ companyDetails, onShowToast }) {
 
   const selectTemplate = (tpl) => {
     setSelectedId(String(tpl._id));
+    const cgst = Number(tpl.gstRates?.cgst ?? (Number(tpl.defaultGstRate ?? 18) / 2));
+    const sgst = Number(tpl.gstRates?.sgst ?? (Number(tpl.defaultGstRate ?? 18) / 2));
     setForm({
       name: tpl.name || '',
       description: tpl.description || '',
       isDefault: Boolean(tpl.isDefault),
       version: tpl.version || 1,
+      company: { ...DEFAULT_COMPANY, ...(tpl.company || {}) },
       bankAccountKey: tpl.bankAccountKey || 'account_1',
+      placeOfSupply: tpl.placeOfSupply || 'West Bengal',
+      hsnSac: tpl.hsnSac || '1218',
+      quantity: tpl.quantity ?? 1,
+      brokeragePercent: tpl.brokeragePercent ?? 3,
+      gstRates: { cgst, sgst },
+      roundOff: tpl.roundOff || 'NEAREST_RUPEE',
+      itemDescriptionPattern: tpl.itemDescriptionPattern || DEFAULT_PATTERN,
       terms: Array.isArray(tpl.terms) ? tpl.terms : [],
       notes: tpl.notes || '',
-      defaultGstRate: tpl.defaultGstRate ?? 18,
+      signatoryLabel: tpl.signatoryLabel || 'Authorised Signatory',
+      defaultGstRate: tpl.defaultGstRate ?? (cgst + sgst),
       lineItemDefaults: Array.isArray(tpl.lineItemDefaults) ? tpl.lineItemDefaults : [],
       columns: {
         hsnSac: tpl.columns?.hsnSac !== false,
@@ -225,13 +261,28 @@ export default function TemplateEditorPage({ companyDetails, onShowToast }) {
 
   const availableBanks = companyDetails?.bankAccounts?.length ? companyDetails.bankAccounts : defaultBankAccounts;
   const chosenBank = availableBanks.find((b) => b.id === form.bankAccountKey) || availableBanks[0];
-  const halfGst = Number(form.defaultGstRate || 18) / 2;
-  const samplePrice = form.lineItemDefaults[0]?.rate || 100000;
-  const sampleQty = form.lineItemDefaults[0]?.quantity || 1;
+  const cgstRate = Number(form.gstRates?.cgst ?? 9);
+  const sgstRate = Number(form.gstRates?.sgst ?? 9);
+  const sampleCv = 6515119;
+  const sampleQty = Number(form.quantity || 1);
+  const sampleFin = calculateInvoiceFinancials({
+    quantity: sampleQty,
+    cvAmount: sampleCv,
+    brokeragePercentage: Number(form.brokeragePercent ?? 3),
+    cgstRate,
+    sgstRate,
+  });
+  const renderedSampleDesc = renderItemDescription(form.itemDescriptionPattern, {
+    clientName: 'Sample Buyer',
+    bookingDate: '2026-11-15',
+    unitNo: 'A-101',
+    brokeragePercent: form.brokeragePercent ?? 3,
+    cvAmount: '65,15,119.00',
+  });
   const previewInvoice = {
     invoiceNumber: 'SAMPLE 001/12/26',
     invoiceDate: new Date().toISOString().slice(0, 10),
-    placeOfSupply: '19 – West Bengal',
+    placeOfSupply: form.placeOfSupply || 'West Bengal',
     customerName: 'Sample Developer Pvt. Ltd.',
     customerGstin: '19AABCN7336G1ZC',
     customerState: '19 – West Bengal',
@@ -239,16 +290,18 @@ export default function TemplateEditorPage({ companyDetails, onShowToast }) {
     clientName: 'Sample Buyer',
     projectName: form.lineItemDefaults[0]?.projectName || 'Vayu',
     flatNumber: 'A-101',
-    hsnSac: form.lineItemDefaults[0]?.hsnSac || '1164',
+    hsnSac: form.hsnSac || '1218',
     quantity: sampleQty,
-    pricePerUnit: samplePrice,
-    itemDescription: form.lineItemDefaults[0]?.name || 'Real Estate Brokerage Services (Template Preview)',
-    financials: calculateInvoiceFinancials({ quantity: sampleQty, pricePerUnit: samplePrice, cgstRate: halfGst, sgstRate: halfGst }),
+    pricePerUnit: sampleFin.pricePerUnit,
+    itemDescription: renderedSampleDesc.text,
+    financials: sampleFin,
     bankDetails: chosenBank,
     selectedBankAccountId: chosenBank?.id,
     templateSnapshot: {
+      company: form.company,
       terms: form.terms,
       notes: form.notes,
+      signatoryLabel: form.signatoryLabel,
       columns: form.columns,
     },
   };
@@ -277,9 +330,18 @@ export default function TemplateEditorPage({ companyDetails, onShowToast }) {
                   description: '',
                   isDefault: false,
                   version: 1,
+                  company: { ...DEFAULT_COMPANY },
                   bankAccountKey: 'account_1',
+                  placeOfSupply: 'West Bengal',
+                  hsnSac: '1218',
+                  quantity: 1,
+                  brokeragePercent: 3,
+                  gstRates: { cgst: 9, sgst: 9 },
+                  roundOff: 'NEAREST_RUPEE',
+                  itemDescriptionPattern: DEFAULT_PATTERN,
                   terms: ['Payment due within 15 days of invoice date.'],
                   notes: '',
+                  signatoryLabel: 'Authorised Signatory',
                   defaultGstRate: 18,
                   lineItemDefaults: [],
                   columns: { hsnSac: true, unit: false, discount: false },
@@ -314,93 +376,282 @@ export default function TemplateEditorPage({ companyDetails, onShowToast }) {
                 No templates saved yet. Edit the fields below and click Save Template.
               </p>
             ) : (
-              <div className="template-pill-list">
-                {templates.map((t) => (
-                  <button
-                    key={t._id}
-                    type="button"
-                    onClick={() => selectTemplate(t)}
-                    className={`btn ${selectedId === String(t._id) ? 'btn-primary' : 'btn-secondary'}`}
-                    style={{ fontSize: '0.8rem' }}
-                  >
-                    {t.isDefault && <Star size={13} />}
-                    <span>{t.name} (v{t.version})</span>
-                  </button>
-                ))}
+              <div className="template-list-cards">
+                {templates.map((t) => {
+                  const bankObj = availableBanks.find((b) => b.id === t.bankAccountKey);
+                  return (
+                    <div
+                      key={t._id}
+                      className={`template-list-card ${selectedId === String(t._id) ? 'active' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => selectTemplate(t)}
+                        className="template-list-card-main"
+                      >
+                        <div className="template-list-card-title">
+                          <strong>{t.name}</strong>
+                          <span className="quarterly-version-badge">v{t.version}</span>
+                          {t.isDefault && <span className="template-default-badge"><Star size={12} /> Default</span>}
+                        </div>
+                        <div className="template-list-card-meta">
+                          <span>Brokerage: {t.brokeragePercent ?? 3}%</span>
+                          <span>Bank: {bankObj?.bankName || t.bankAccountKey}</span>
+                        </div>
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
 
           {/* Template Form Sections */}
-          <div className="card" style={{ padding: '1.25rem' }}>
-            <div className="form-grid">
-              <div className="form-group">
-                <label className="form-label required">Template Name</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
+          <div className="card template-editor-card">
+            {selectedId && (
+              <div className="quarterly-provisional-banner" role="status">
+                <span>Editing creates a new version (v{form.version + 1}). <strong>Existing invoices will not change.</strong></span>
               </div>
+            )}
 
-              <div className="form-group">
-                <label className="form-label">Header &amp; Bank Account</label>
-                <select
-                  className="form-select"
-                  value={form.bankAccountKey}
-                  onChange={(e) => setForm({ ...form, bankAccountKey: e.target.value })}
+            <div className="template-section-tabs" role="tablist">
+              {[
+                ['basics', 'Basics'],
+                ['company', 'Company & bank'],
+                ['tax', 'Tax & item'],
+                ['pattern', 'Description pattern'],
+                ['terms', 'Terms & notes'],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={editorSection === key}
+                  className={`btn btn-sm ${editorSection === key ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={() => setEditorSection(key)}
                 >
-                  {availableBanks.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.bankName} ({b.accountNumber})
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  {label}
+                </button>
+              ))}
+            </div>
 
-              <div className="form-group">
-                <label className="form-label">Default Total GST (%)</label>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  className="form-input font-mono"
-                  value={form.defaultGstRate}
-                  onChange={(e) => setForm({ ...form, defaultGstRate: Number(e.target.value) })}
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Column Options</label>
-                <div className="template-checkbox-row">
-                  <label><input type="checkbox" checked={form.columns.hsnSac} onChange={(e) => setForm({ ...form, columns: { ...form.columns, hsnSac: e.target.checked } })} /> HSN/SAC</label>
-                  <label><input type="checkbox" checked={form.columns.unit} onChange={(e) => setForm({ ...form, columns: { ...form.columns, unit: e.target.checked } })} /> Unit</label>
-                  <label><input type="checkbox" checked={form.columns.discount} onChange={(e) => setForm({ ...form, columns: { ...form.columns, discount: e.target.checked } })} /> Discount</label>
+            {editorSection === 'basics' && (
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label required">Template Name</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Description</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  />
                 </div>
               </div>
+            )}
 
-              <div className="form-group col-span-full">
-                <label className="form-label">Terms &amp; Conditions (one per line)</label>
-                <textarea
-                  rows={3}
-                  className="form-textarea"
-                  value={form.terms.join('\n')}
-                  onChange={(e) => setForm({ ...form, terms: e.target.value.split('\n').filter((x) => x.trim() !== '') })}
-                />
+            {editorSection === 'company' && (
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">Company Name</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={form.company?.name || ''}
+                    onChange={(e) => setForm({ ...form, company: { ...form.company, name: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Tagline</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={form.company?.tagline || ''}
+                    onChange={(e) => setForm({ ...form, company: { ...form.company, tagline: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">GSTIN</label>
+                  <input
+                    type="text"
+                    className="form-input font-mono"
+                    value={form.company?.gst || ''}
+                    onChange={(e) => setForm({ ...form, company: { ...form.company, gst: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">RERA No.</label>
+                  <input
+                    type="text"
+                    className="form-input font-mono"
+                    value={form.company?.rera || ''}
+                    onChange={(e) => setForm({ ...form, company: { ...form.company, rera: e.target.value } })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Bank Account</label>
+                  <select
+                    className="form-select"
+                    value={form.bankAccountKey}
+                    onChange={(e) => setForm({ ...form, bankAccountKey: e.target.value })}
+                  >
+                    {availableBanks.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.bankName} ({b.accountNumber})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Place of Supply</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={form.placeOfSupply}
+                    onChange={(e) => setForm({ ...form, placeOfSupply: e.target.value })}
+                  />
+                </div>
               </div>
+            )}
 
-              <div className="form-group col-span-full">
-                <label className="form-label">Default Notes</label>
-                <textarea
-                  rows={2}
-                  className="form-textarea"
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  placeholder="Optional footer notes..."
-                />
+            {editorSection === 'tax' && (
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">Brokerage %</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    className="form-input font-mono"
+                    value={form.brokeragePercent}
+                    onChange={(e) => setForm({ ...form, brokeragePercent: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">HSN / SAC</label>
+                  <input
+                    type="text"
+                    className="form-input font-mono"
+                    value={form.hsnSac}
+                    onChange={(e) => setForm({ ...form, hsnSac: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Quantity</label>
+                  <input
+                    type="number"
+                    min="1"
+                    className="form-input font-mono"
+                    value={form.quantity}
+                    onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">CGST (%)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="50"
+                    step="0.5"
+                    className="form-input font-mono"
+                    value={form.gstRates?.cgst ?? 9}
+                    onChange={(e) => {
+                      const cgst = Number(e.target.value);
+                      const sgst = Number(form.gstRates?.sgst ?? 9);
+                      setForm({ ...form, gstRates: { cgst, sgst }, defaultGstRate: cgst + sgst });
+                    }}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">SGST (%)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="50"
+                    step="0.5"
+                    className="form-input font-mono"
+                    value={form.gstRates?.sgst ?? 9}
+                    onChange={(e) => {
+                      const sgst = Number(e.target.value);
+                      const cgst = Number(form.gstRates?.cgst ?? 9);
+                      setForm({ ...form, gstRates: { cgst, sgst }, defaultGstRate: cgst + sgst });
+                    }}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Column Options</label>
+                  <div className="template-checkbox-row">
+                    <label><input type="checkbox" checked={form.columns.hsnSac} onChange={(e) => setForm({ ...form, columns: { ...form.columns, hsnSac: e.target.checked } })} /> HSN/SAC</label>
+                    <label><input type="checkbox" checked={form.columns.unit} onChange={(e) => setForm({ ...form, columns: { ...form.columns, unit: e.target.checked } })} /> Unit</label>
+                    <label><input type="checkbox" checked={form.columns.discount} onChange={(e) => setForm({ ...form, columns: { ...form.columns, discount: e.target.checked } })} /> Discount</label>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
+
+            {editorSection === 'pattern' && (
+              <div className="form-grid">
+                <div className="form-group col-span-full">
+                  <label className="form-label">Item Description Pattern</label>
+                  <p className="quarterly-subtitle">
+                    Allowed placeholders: {ALLOWED_PLACEHOLDERS.map((p) => `{${p}}`).join(', ')}
+                  </p>
+                  <textarea
+                    rows={5}
+                    className="form-textarea font-mono"
+                    value={form.itemDescriptionPattern}
+                    onChange={(e) => setForm({ ...form, itemDescriptionPattern: e.target.value })}
+                  />
+                  {renderedSampleDesc.hasUnknownPlaceholders && (
+                    <div className="quarterly-error-banner" role="alert">
+                      Unknown placeholders detected: {renderedSampleDesc.unknownPlaceholders.map((p) => `{${p}}`).join(', ')}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {editorSection === 'terms' && (
+              <div className="form-grid">
+                <div className="form-group col-span-full">
+                  <label className="form-label">Terms &amp; Conditions (one per line)</label>
+                  <textarea
+                    rows={3}
+                    className="form-textarea"
+                    value={form.terms.join('\n')}
+                    onChange={(e) => setForm({ ...form, terms: e.target.value.split('\n').filter((x) => x.trim() !== '') })}
+                  />
+                </div>
+                <div className="form-group col-span-full">
+                  <label className="form-label">Default Notes</label>
+                  <textarea
+                    rows={2}
+                    className="form-textarea"
+                    value={form.notes}
+                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                    placeholder="Optional footer notes..."
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Signatory Label</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={form.signatoryLabel}
+                    onChange={(e) => setForm({ ...form, signatoryLabel: e.target.value })}
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="template-editor-actions">
               <button type="button" disabled={saving} onClick={handleSaveTemplate} className="btn btn-primary">

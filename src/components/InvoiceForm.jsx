@@ -18,6 +18,7 @@ import {
   Landmark
 } from 'lucide-react';
 import { calculateInvoiceFinancials, generateItemDescription, formatINR } from '../utils/calculations';
+import { renderItemDescription } from '../utils/templatePattern';
 import { api } from '../services/api';
 import { defaultBankAccounts } from '../data/companyDetails';
 import Calculator from './Calculator';
@@ -167,11 +168,8 @@ export default function InvoiceForm({
           if (!isEditing) {
             const def = json.templates.find((t) => t.isDefault) || json.templates[0];
             if (def) {
-              setFormData((prev) => ({
-                ...prev,
-                templateId: String(def._id),
-                templateVersion: def.version,
-              }));
+              setFormData((prev) => applyTemplateToForm(def, prev));
+              if (def.bankAccountKey) handleBankAccountSelect(def.bankAccountKey);
             }
           }
         }
@@ -353,6 +351,37 @@ export default function InvoiceForm({
       sgstRate: formData.sgstRate
     });
   });
+
+  const applyTemplateToForm = (tpl, prev) => {
+    if (!tpl) return { ...prev, templateId: '', templateVersion: undefined };
+    const cgst = Number(tpl.gstRates?.cgst ?? (Number(tpl.defaultGstRate ?? 18) / 2));
+    const sgst = Number(tpl.gstRates?.sgst ?? (Number(tpl.defaultGstRate ?? 18) / 2));
+    const bp = tpl.brokeragePercent !== undefined ? Number(tpl.brokeragePercent) : Number(prev.brokeragePercentage || 3);
+    const pattern = tpl.itemDescriptionPattern;
+    let nextDesc = prev.itemDescription;
+    if (pattern) {
+      const rendered = renderItemDescription(pattern, {
+        clientName: prev.clientName || '',
+        bookingDate: prev.bookingDate || '',
+        unitNo: prev.flatNumber || '',
+        brokeragePercent: bp,
+        cvAmount: prev.cvAmount || '',
+      });
+      nextDesc = rendered.text;
+    }
+    return {
+      ...prev,
+      templateId: String(tpl._id),
+      templateVersion: tpl.version,
+      placeOfSupply: tpl.placeOfSupply || prev.placeOfSupply,
+      hsnSac: tpl.hsnSac || prev.hsnSac,
+      quantity: tpl.quantity !== undefined ? Number(tpl.quantity) : prev.quantity,
+      brokeragePercentage: bp,
+      cgstRate: cgst,
+      sgstRate: sgst,
+      itemDescription: nextDesc,
+    };
+  };
 
   // Handle CV or Brokerage % change -> auto-update price per unit
   const handlePropertyPricingChange = (field, value) => {
@@ -696,14 +725,7 @@ export default function InvoiceForm({
                       setFormData((p) => ({ ...p, templateId: '', templateVersion: undefined }));
                       return;
                     }
-                    const halfGst = Number(tpl.defaultGstRate ?? 18) / 2;
-                    setFormData((p) => ({
-                      ...p,
-                      templateId: String(tpl._id),
-                      templateVersion: tpl.version,
-                      cgstRate: halfGst,
-                      sgstRate: halfGst,
-                    }));
+                    setFormData((p) => applyTemplateToForm(tpl, p));
                     if (tpl.bankAccountKey) handleBankAccountSelect(tpl.bankAccountKey);
                   }}
                 >
