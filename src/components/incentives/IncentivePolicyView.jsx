@@ -24,6 +24,8 @@ import ConfirmDialog from '../ConfirmDialog';
 
 const CommissionDashboard = lazy(() => import('./CommissionDashboard'));
 const PolicyVersionCalculator = lazy(() => import('./PolicyVersionCalculator'));
+const QuarterlyCalculatorPage = lazy(() => import('./QuarterlyCalculatorPage'));
+const QuarterlyRunsPanel = lazy(() => import('./QuarterlyRunsPanel'));
 
 const DEFAULT_POLICY = {
   companyName: 'ASTITTVA MARKETING PVT. LTD.',
@@ -379,6 +381,24 @@ export default function IncentivePolicyView({ onShowToast }) {
           >
             <TrendingUp size={16} />
             <span>Version Compare &amp; Diff</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('quarterly-calculator')}
+            className={`quarterly-tab-btn ${activeTab === 'quarterly-calculator' ? 'active' : ''}`}
+          >
+            <Calculator size={16} />
+            <span>Quarterly Calculator (Nov 2026)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('quarterly-runs')}
+            className={`quarterly-tab-btn ${activeTab === 'quarterly-runs' ? 'active' : ''}`}
+          >
+            <FileText size={16} />
+            <span>Quarterly Runs &amp; Audit</span>
           </button>
 
           <button
@@ -1475,6 +1495,18 @@ export default function IncentivePolicyView({ onShowToast }) {
       {activeTab === 'version-compare' && (
         <Suspense fallback={<div className="card empty-state-box" role="status">Loading Version Calculator...</div>}>
           <PolicyVersionCalculator employees={teamEmployees} />
+        </Suspense>
+      )}
+
+      {activeTab === 'quarterly-calculator' && (
+        <Suspense fallback={<div className="card empty-state-box" role="status">Loading Quarterly Calculator...</div>}>
+          <QuarterlyCalculatorPage />
+        </Suspense>
+      )}
+
+      {activeTab === 'quarterly-runs' && (
+        <Suspense fallback={<div className="card empty-state-box" role="status">Loading Quarterly Runs...</div>}>
+          <QuarterlyRunsPanel />
         </Suspense>
       )}
 
