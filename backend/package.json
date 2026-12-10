@@ -11,6 +11,7 @@
     "test:unit": "node --test tests/unit/*.test.js"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -19,6 +20,9 @@
     "mongodb": "^6.13.0",
     "mongoose": "^9.13.0",
     "multer": "^1.4.5-lts.1",
-    "pdf-parse": "^1.1.1"
+    "pdf-parse": "^1.1.1",
+    "pdf-to-img": "^7.0.2",
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0"
   }
 }
