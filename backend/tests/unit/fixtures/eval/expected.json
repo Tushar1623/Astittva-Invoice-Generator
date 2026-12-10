@@ -1,0 +1,47 @@
+{
+  "01-clean-digital.png": {
+    "invoiceNumber": "006/11/26",
+    "invoiceDate": "2026-11-06",
+    "clientName": "Goutam Bhattacharya",
+    "projectName": "Vayu",
+    "flatNumber": "A-402",
+    "taxableAmount": 125000,
+    "finalTotal": 147500
+  },
+  "02-serif-multiline.png": {
+    "invoiceNumber": "007/11/26",
+    "invoiceDate": "2026-11-14",
+    "clientName": "Somdatta Roy",
+    "projectName": "Merlin Elements",
+    "flatNumber": "B-901",
+    "taxableAmount": 200000,
+    "finalTotal": 236000
+  },
+  "03-mon-date-compact.png": {
+    "invoiceNumber": "008/11/26",
+    "invoiceDate": "2026-11-22",
+    "clientName": "Aparajita Das",
+    "projectName": "21 Acres",
+    "flatNumber": "T2-804",
+    "taxableAmount": 103448,
+    "finalTotal": 122069
+  },
+  "04-scanned-look.jpg": {
+    "invoiceNumber": "009/11/26",
+    "invoiceDate": "2026-11-08",
+    "clientName": "Rahul Chatterjee",
+    "projectName": "Solaris Joka",
+    "flatNumber": "C-104",
+    "taxableAmount": 85000,
+    "finalTotal": 100300
+  },
+  "05-phone-photo-look.jpg": {
+    "invoiceNumber": "010/11/26",
+    "invoiceDate": "2026-11-19",
+    "clientName": "Priya Sen",
+    "projectName": "Urbana",
+    "flatNumber": "B-1203",
+    "taxableAmount": 150000,
+    "finalTotal": 177000
+  }
+}
