@@ -1,5 +1,11 @@
 const mongoose = require('mongoose');
-const { getDefaultBankAccount } = require('../../config/bankAccounts');
+const { getDefaultBankAccount, getBankAccountById } = require('../../config/bankAccounts');
+const {
+  DEFAULT_DESCRIPTION_PATTERN,
+  DEFAULT_COMPANY_HEADER,
+  getInvoiceTemplateModel,
+} = require('../../models/InvoiceTemplate');
+const { validatePatternPlaceholders } = require('./templatePattern');
 
 const InvoiceItemSchema = new mongoose.Schema({
   projectName: { type: String, required: true, trim: true, index: true },
@@ -28,43 +34,33 @@ const LineItemDefaultSchema = new mongoose.Schema({
   quantity: { type: Number, default: 1, min: 1 },
 }, { _id: false });
 
-const InvoiceTemplateSchema = new mongoose.Schema({
-  templateKey: { type: String, required: true, index: true },
-  name: { type: String, required: true, trim: true },
-  description: { type: String, default: '', trim: true },
-  isDefault: { type: Boolean, default: false, index: true },
-  version: { type: Number, required: true, default: 1 },
-  status: { type: String, enum: ['ACTIVE', 'ARCHIVED'], default: 'ACTIVE', index: true },
-  bankAccountKey: { type: String, default: 'account_1' },
-  terms: {
-    type: [String],
-    default: () => [
-      'Payment due within 15 days of invoice date.',
-      'All disputes subject to Kolkata jurisdiction.',
-    ],
-  },
-  notes: { type: String, default: '' },
-  defaultGstRate: { type: Number, default: 18, min: 0, max: 100 },
-  lineItemDefaults: { type: [LineItemDefaultSchema], default: [] },
-  columns: {
-    hsnSac: { type: Boolean, default: true },
-    unit: { type: Boolean, default: false },
-    discount: { type: Boolean, default: false },
-  },
-  createdBy: { type: String, default: '' },
-  updatedBy: { type: String, default: '' },
-}, { timestamps: true });
-
-InvoiceTemplateSchema.index({ templateKey: 1, version: 1 }, { unique: true });
+function validateTemplatePayload(payload = {}) {
+  if (payload.bankAccountKey !== undefined) {
+    const bank = getBankAccountById(payload.bankAccountKey);
+    if (!bank) {
+      throw makeHttpError(400, `Invalid bankAccountKey "${payload.bankAccountKey}". Must match a configured bank account.`);
+    }
+  }
+  if (payload.brokeragePercent !== undefined) {
+    const bp = Number(payload.brokeragePercent);
+    if (Number.isNaN(bp) || bp < 0 || bp > 100) {
+      throw makeHttpError(400, 'brokeragePercent must be between 0 and 100.');
+    }
+  }
+  if (payload.itemDescriptionPattern !== undefined) {
+    const check = validatePatternPlaceholders(payload.itemDescriptionPattern);
+    if (!check.valid) {
+      throw makeHttpError(
+        400,
+        `Unknown placeholders in itemDescriptionPattern: ${check.unknownPlaceholders.map((p) => `{${p}}`).join(', ')}`
+      );
+    }
+  }
+}
 
 function getInvoiceItemModel() {
   return mongoose.models.InvoiceItem ||
     mongoose.model('InvoiceItem', InvoiceItemSchema, 'invoice_items');
-}
-
-function getInvoiceTemplateModel() {
-  return mongoose.models.InvoiceTemplate ||
-    mongoose.model('InvoiceTemplate', InvoiceTemplateSchema, 'invoice_templates');
 }
 
 function makeHttpError(status, message, extra = {}) {
@@ -76,6 +72,8 @@ function makeHttpError(status, message, extra = {}) {
 
 function buildDefaultTemplateFromSettings(companySettings = {}) {
   const defBank = getDefaultBankAccount();
+  const cgst = Number(companySettings.defaultCgstRate ?? 9);
+  const sgst = Number(companySettings.defaultSgstRate ?? 9);
   return {
     templateKey: 'tpl_default',
     name: 'ASTITTVA Standard Tax Invoice',
@@ -83,7 +81,24 @@ function buildDefaultTemplateFromSettings(companySettings = {}) {
     isDefault: true,
     version: 1,
     status: 'ACTIVE',
+    company: {
+      name: companySettings.companyName || DEFAULT_COMPANY_HEADER.name,
+      tagline: companySettings.tagline || DEFAULT_COMPANY_HEADER.tagline,
+      address: companySettings.address || DEFAULT_COMPANY_HEADER.address,
+      gst: companySettings.gstin || DEFAULT_COMPANY_HEADER.gst,
+      state: companySettings.state || DEFAULT_COMPANY_HEADER.state,
+      rera: companySettings.rera || DEFAULT_COMPANY_HEADER.rera,
+      phone: companySettings.phone || '',
+      email: companySettings.email || '',
+    },
     bankAccountKey: defBank.id || 'account_1',
+    placeOfSupply: companySettings.placeOfSupply || 'West Bengal',
+    hsnSac: companySettings.hsnSac || '1218',
+    quantity: Number(companySettings.quantity || 1),
+    brokeragePercent: Number(companySettings.brokeragePercent ?? 3),
+    gstRates: { cgst, sgst },
+    roundOff: 'NEAREST_RUPEE',
+    itemDescriptionPattern: companySettings.itemDescriptionPattern || DEFAULT_DESCRIPTION_PATTERN,
     terms: Array.isArray(companySettings.terms) && companySettings.terms.length > 0
       ? companySettings.terms
       : [
@@ -91,7 +106,8 @@ function buildDefaultTemplateFromSettings(companySettings = {}) {
           'All disputes subject to Kolkata jurisdiction.',
         ],
     notes: companySettings.notes || '',
-    defaultGstRate: Number(companySettings.defaultCgstRate || 9) + Number(companySettings.defaultSgstRate || 9),
+    signatoryLabel: companySettings.signatoryLabel || 'Authorised Signatory',
+    defaultGstRate: cgst + sgst,
     lineItemDefaults: [],
     columns: { hsnSac: true, unit: false, discount: false },
   };
@@ -99,15 +115,35 @@ function buildDefaultTemplateFromSettings(companySettings = {}) {
 
 function snapshotTemplateFields(template) {
   if (!template) return null;
+  const cgst = Number(template.gstRates?.cgst ?? (Number(template.defaultGstRate ?? 18) / 2));
+  const sgst = Number(template.gstRates?.sgst ?? (Number(template.defaultGstRate ?? 18) / 2));
   return {
     templateId: String(template._id || template.id || ''),
     templateKey: template.templateKey || '',
     templateVersion: Number(template.version || 1),
     name: template.name || '',
+    company: {
+      name: template.company?.name || DEFAULT_COMPANY_HEADER.name,
+      tagline: template.company?.tagline || DEFAULT_COMPANY_HEADER.tagline,
+      address: template.company?.address || DEFAULT_COMPANY_HEADER.address,
+      gst: template.company?.gst || DEFAULT_COMPANY_HEADER.gst,
+      state: template.company?.state || DEFAULT_COMPANY_HEADER.state,
+      rera: template.company?.rera || DEFAULT_COMPANY_HEADER.rera,
+      phone: template.company?.phone || '',
+      email: template.company?.email || '',
+    },
     bankAccountKey: template.bankAccountKey || 'account_1',
+    placeOfSupply: template.placeOfSupply || 'West Bengal',
+    hsnSac: template.hsnSac || '1218',
+    quantity: Number(template.quantity || 1),
+    brokeragePercent: Number(template.brokeragePercent ?? 3),
+    gstRates: { cgst, sgst },
+    roundOff: template.roundOff || 'NEAREST_RUPEE',
+    itemDescriptionPattern: template.itemDescriptionPattern || DEFAULT_DESCRIPTION_PATTERN,
     terms: Array.isArray(template.terms) ? [...template.terms] : [],
     notes: template.notes || '',
-    defaultGstRate: Number(template.defaultGstRate ?? 18),
+    signatoryLabel: template.signatoryLabel || 'Authorised Signatory',
+    defaultGstRate: Number(template.defaultGstRate ?? (cgst + sgst)),
     columns: {
       hsnSac: template.columns?.hsnSac !== false,
       unit: Boolean(template.columns?.unit),
@@ -216,8 +252,11 @@ function createTemplatesAndItemsService(repo = createMongooseRepo()) {
       if (!payload?.name || !String(payload.name).trim()) {
         throw makeHttpError(400, 'Template name is required.');
       }
+      validateTemplatePayload(payload);
       const templateKey = payload.templateKey || `tpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const isDefault = Boolean(payload.isDefault);
+      const cgst = Number(payload.gstRates?.cgst ?? (payload.defaultGstRate !== undefined ? Number(payload.defaultGstRate) / 2 : 9));
+      const sgst = Number(payload.gstRates?.sgst ?? (payload.defaultGstRate !== undefined ? Number(payload.defaultGstRate) / 2 : 9));
       const created = await repo.insertTemplate({
         templateKey,
         name: String(payload.name).trim(),
@@ -225,10 +264,19 @@ function createTemplatesAndItemsService(repo = createMongooseRepo()) {
         isDefault,
         version: 1,
         status: 'ACTIVE',
+        company: { ...DEFAULT_COMPANY_HEADER, ...(payload.company || {}) },
         bankAccountKey: payload.bankAccountKey || 'account_1',
+        placeOfSupply: payload.placeOfSupply || 'West Bengal',
+        hsnSac: payload.hsnSac || '1218',
+        quantity: payload.quantity !== undefined ? Number(payload.quantity) : 1,
+        brokeragePercent: payload.brokeragePercent !== undefined ? Number(payload.brokeragePercent) : 3,
+        gstRates: { cgst, sgst },
+        roundOff: payload.roundOff || 'NEAREST_RUPEE',
+        itemDescriptionPattern: payload.itemDescriptionPattern || DEFAULT_DESCRIPTION_PATTERN,
         terms: Array.isArray(payload.terms) ? payload.terms : [],
         notes: payload.notes || '',
-        defaultGstRate: payload.defaultGstRate !== undefined ? Number(payload.defaultGstRate) : 18,
+        signatoryLabel: payload.signatoryLabel || 'Authorised Signatory',
+        defaultGstRate: payload.defaultGstRate !== undefined ? Number(payload.defaultGstRate) : (cgst + sgst),
         lineItemDefaults: Array.isArray(payload.lineItemDefaults) ? payload.lineItemDefaults : [],
         columns: {
           hsnSac: payload.columns?.hsnSac !== false,
@@ -257,6 +305,7 @@ function createTemplatesAndItemsService(repo = createMongooseRepo()) {
       if (typeof expectedVersion !== 'number') {
         throw makeHttpError(400, 'version (number) is required for concurrency check.');
       }
+      validateTemplatePayload(changes);
 
       const archivedOld = await repo.archiveTemplateVersion(id, expectedVersion, updatedBy);
       if (!archivedOld) {
@@ -266,6 +315,7 @@ function createTemplatesAndItemsService(repo = createMongooseRepo()) {
 
       const maxVer = await repo.findMaxTemplateVersion(current.templateKey);
       const nextIsDefault = changes.isDefault !== undefined ? Boolean(changes.isDefault) : Boolean(current.isDefault);
+      const nextGstRates = changes.gstRates !== undefined ? changes.gstRates : (current.gstRates || { cgst: 9, sgst: 9 });
 
       const nextDoc = await repo.insertTemplate({
         templateKey: current.templateKey,
@@ -274,10 +324,19 @@ function createTemplatesAndItemsService(repo = createMongooseRepo()) {
         isDefault: nextIsDefault,
         version: maxVer + 1,
         status: 'ACTIVE',
+        company: changes.company !== undefined ? { ...(current.company || DEFAULT_COMPANY_HEADER), ...changes.company } : (current.company || DEFAULT_COMPANY_HEADER),
         bankAccountKey: changes.bankAccountKey !== undefined ? changes.bankAccountKey : current.bankAccountKey,
+        placeOfSupply: changes.placeOfSupply !== undefined ? changes.placeOfSupply : (current.placeOfSupply || 'West Bengal'),
+        hsnSac: changes.hsnSac !== undefined ? changes.hsnSac : (current.hsnSac || '1218'),
+        quantity: changes.quantity !== undefined ? Number(changes.quantity) : (current.quantity || 1),
+        brokeragePercent: changes.brokeragePercent !== undefined ? Number(changes.brokeragePercent) : (current.brokeragePercent ?? 3),
+        gstRates: nextGstRates,
+        roundOff: changes.roundOff !== undefined ? changes.roundOff : (current.roundOff || 'NEAREST_RUPEE'),
+        itemDescriptionPattern: changes.itemDescriptionPattern !== undefined ? changes.itemDescriptionPattern : (current.itemDescriptionPattern || DEFAULT_DESCRIPTION_PATTERN),
         terms: changes.terms !== undefined ? changes.terms : current.terms,
         notes: changes.notes !== undefined ? changes.notes : current.notes,
-        defaultGstRate: changes.defaultGstRate !== undefined ? Number(changes.defaultGstRate) : current.defaultGstRate,
+        signatoryLabel: changes.signatoryLabel !== undefined ? changes.signatoryLabel : (current.signatoryLabel || 'Authorised Signatory'),
+        defaultGstRate: changes.defaultGstRate !== undefined ? Number(changes.defaultGstRate) : (Number(nextGstRates.cgst || 0) + Number(nextGstRates.sgst || 0)),
         lineItemDefaults: changes.lineItemDefaults !== undefined ? changes.lineItemDefaults : current.lineItemDefaults,
         columns: changes.columns !== undefined ? changes.columns : current.columns,
         createdBy: current.createdBy || updatedBy,
@@ -297,9 +356,18 @@ function createTemplatesAndItemsService(repo = createMongooseRepo()) {
         name: name || `${source.name} (Copy)`,
         description: source.description,
         isDefault: false,
+        company: source.company,
         bankAccountKey: source.bankAccountKey,
+        placeOfSupply: source.placeOfSupply,
+        hsnSac: source.hsnSac,
+        quantity: source.quantity,
+        brokeragePercent: source.brokeragePercent,
+        gstRates: source.gstRates,
+        roundOff: source.roundOff,
+        itemDescriptionPattern: source.itemDescriptionPattern,
         terms: source.terms,
         notes: source.notes,
+        signatoryLabel: source.signatoryLabel,
         defaultGstRate: source.defaultGstRate,
         lineItemDefaults: source.lineItemDefaults,
         columns: source.columns,

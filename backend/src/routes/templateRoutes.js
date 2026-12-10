@@ -60,7 +60,7 @@ router.post('/templates/:id/duplicate', requireAdmin, async (req, res, next) => 
   }
 });
 
-router.post('/templates/:id/set-default', requireAdmin, async (req, res, next) => {
+const setDefaultHandler = async (req, res, next) => {
   try {
     const template = await service.setDefaultTemplate(req.params.id, {
       updatedBy: req.user?.email || 'admin',
@@ -69,7 +69,9 @@ router.post('/templates/:id/set-default', requireAdmin, async (req, res, next) =
   } catch (err) {
     next(err);
   }
-});
+};
+router.post('/templates/:id/set-default', requireAdmin, setDefaultHandler);
+router.post('/templates/:id/default', requireAdmin, setDefaultHandler);
 
 router.post('/templates/:id/archive', requireAdmin, async (req, res, next) => {
   try {
