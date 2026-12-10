@@ -14,6 +14,15 @@ function getApiBase() {
   return import.meta.env.DEV ? '/api' : (remote || '/api');
 }
 
+async function safeJson(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`Server returned non-JSON (${res.status}): ${text.slice(0, 80)}`);
+  }
+}
+
 const PRD_EXAMPLES = [
   {
     key: 'ac1',
@@ -102,7 +111,7 @@ export default function QuarterlyCalculatorPage() {
         const res = await fetch(`${getApiBase()}/v1/incentives/quarterly/policy-versions`, {
           headers: getAuthHeaders(),
         });
-        const data = await res.json();
+        const data = await safeJson(res);
         if (active && res.ok && Array.isArray(data.versions)) {
           setVersions(data.versions);
         }
@@ -124,7 +133,7 @@ export default function QuarterlyCalculatorPage() {
         headers: getAuthHeaders(),
         body: JSON.stringify({ versionIds, inputs: overrideInputs }),
       });
-      const data = await res.json();
+      const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || 'Preview calculation failed');
       setPreviewData(data);
     } catch (err) {

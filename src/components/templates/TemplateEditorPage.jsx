@@ -43,6 +43,15 @@ function getApiBase() {
   return import.meta.env.DEV ? '/api' : (remote || '/api');
 }
 
+async function safeJson(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`Server returned non-JSON (${res.status}): ${text.slice(0, 80)}`);
+  }
+}
+
 export default function TemplateEditorPage({ companyDetails, onShowToast }) {
   const [templates, setTemplates] = useState([]);
   const [items, setItems] = useState([]);
@@ -88,8 +97,8 @@ export default function TemplateEditorPage({ companyDetails, onShowToast }) {
     setLoading(true);
     try {
       const [tplRes, itemRes] = await Promise.all([
-        fetch(`${getApiBase()}/v1/templates`, { headers: getAuthHeaders() }).then((r) => r.json()),
-        fetch(`${getApiBase()}/v1/items`, { headers: getAuthHeaders() }).then((r) => r.json()),
+        fetch(`${getApiBase()}/v1/templates`, { headers: getAuthHeaders() }).then(safeJson),
+        fetch(`${getApiBase()}/v1/items`, { headers: getAuthHeaders() }).then(safeJson),
       ]);
       if (tplRes?.success && Array.isArray(tplRes.templates)) {
         setTemplates(tplRes.templates);
@@ -151,7 +160,7 @@ export default function TemplateEditorPage({ companyDetails, onShowToast }) {
           headers: getAuthHeaders(),
           body: JSON.stringify(form),
         });
-        const json = await res.json();
+        const json = await safeJson(res);
         if (!res.ok || !json.success) throw new Error(json.error || 'Failed to create template');
         if (onShowToast) onShowToast(`Template "${json.template.name}" created (v${json.template.version}).`);
         selectTemplate(json.template);
@@ -161,7 +170,7 @@ export default function TemplateEditorPage({ companyDetails, onShowToast }) {
           headers: getAuthHeaders(),
           body: JSON.stringify({ version: form.version, changes: form }),
         });
-        const json = await res.json();
+        const json = await safeJson(res);
         if (!res.ok || !json.success) throw new Error(json.error || 'Failed to save template');
         if (onShowToast) onShowToast(`Saved new template version v${json.template.version}.`);
         selectTemplate(json.template);

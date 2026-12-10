@@ -14,6 +14,15 @@ function getApiBase() {
   return import.meta.env.DEV ? '/api' : (remote || '/api');
 }
 
+async function safeJson(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`Server returned non-JSON (${res.status}): ${text.slice(0, 80)}`);
+  }
+}
+
 export default function QuarterlyRunsPanel() {
   const [runs, setRuns] = useState([]);
   const [selectedRun, setSelectedRun] = useState(null);
@@ -30,8 +39,8 @@ export default function QuarterlyRunsPanel() {
         fetch(`${getApiBase()}/v1/incentives/quarterly/runs`, { headers: getAuthHeaders() }),
         fetch(`${getApiBase()}/v1/incentives/quarterly/audit-logs?limit=50`, { headers: getAuthHeaders() }),
       ]);
-      const runsData = await runsRes.json();
-      const auditData = await auditRes.json();
+      const runsData = await safeJson(runsRes);
+      const auditData = await safeJson(auditRes);
       if (runsRes.ok && Array.isArray(runsData.runs)) {
         setRuns(runsData.runs);
         if (!selectedRun && runsData.runs.length > 0) {
@@ -61,7 +70,7 @@ export default function QuarterlyRunsPanel() {
         headers: getAuthHeaders(),
         body: JSON.stringify({ targetStatus }),
       });
-      const data = await res.json();
+      const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || 'Transition failed');
       setSelectedRun(data.run);
       await loadData();
