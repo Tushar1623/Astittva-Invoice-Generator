@@ -51,7 +51,8 @@ function computeRecognitionDate(eligibilityDoc = {}, policyEligibility = {}) {
   const clientPay = eligibilityDoc.clientPayment || {};
   const clientPayOk =
     Boolean(clientPay.met) &&
-    (clientPay.percentPaid === null ||
+    (Boolean(clientPay.propertyRegistryCompleted) ||
+      clientPay.percentPaid === null ||
       clientPay.percentPaid === undefined ||
       Number(clientPay.percentPaid) >= minPayPct);
 
