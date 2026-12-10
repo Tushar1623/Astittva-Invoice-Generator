@@ -1,7 +1,11 @@
 const express = require('express');
 const IncentivePolicy = require('../models/IncentivePolicy');
+const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { createPolicyVersionsService } = require('../modules/incentives/policyVersions');
+const { calculatePolicyIncentive } = require('../modules/incentives/domain/calculate');
 
 const router = express.Router();
+const policyVersionsService = createPolicyVersionsService();
 
 // Helper: Calculate marginal slab incentive for Sales Executive or Manager own sales
 function calculateMarginalSlabIncentive(halfYearlyCtc, revenue, slabs) {
@@ -526,6 +530,129 @@ router.get('/commissions', async (req, res, next) => {
       employees: employeeResults,
       unassignedInvoices
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ==========================================================================
+// PHASE A: VERSIONED INCENTIVE POLICY & COMMISSION RUNS (/api/v1/incentives)
+// ==========================================================================
+
+router.get('/policy-versions', requireAuth, async (req, res, next) => {
+  try {
+    const policyKey = req.query.policyKey || 'default';
+    const versions = await policyVersionsService.listVersions(policyKey);
+    res.json({ success: true, versions });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/policy-versions/:id', requireAuth, async (req, res, next) => {
+  try {
+    const version = await policyVersionsService.getVersion(req.params.id);
+    res.json({ success: true, version });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/policy-versions/draft', requireAdmin, async (req, res, next) => {
+  try {
+    const draft = await policyVersionsService.createDraft({
+      policyKey: req.body?.policyKey || 'default',
+      createdBy: req.user?.email || 'admin',
+    });
+    res.status(201).json({ success: true, version: draft });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/policy-versions/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const updated = await policyVersionsService.updateDraft(req.params.id, {
+      expectedVersion: req.body?.version,
+      content: req.body?.content,
+      changeNote: req.body?.changeNote,
+      updatedBy: req.user?.email || 'admin',
+    });
+    res.json({ success: true, version: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/policy-versions/:id/publish', requireAdmin, async (req, res, next) => {
+  try {
+    const published = await policyVersionsService.publishVersion(req.params.id, {
+      effectiveFrom: req.body?.effectiveFrom,
+      changeNote: req.body?.changeNote,
+      publishedBy: req.user?.email || 'admin',
+    });
+    res.json({ success: true, version: published });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/policy-versions/:id/archive', requireAdmin, async (req, res, next) => {
+  try {
+    const archived = await policyVersionsService.archiveVersion(req.params.id, {
+      archivedBy: req.user?.email || 'admin',
+    });
+    res.json({ success: true, version: archived });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/runs', requireAdmin, async (req, res, next) => {
+  try {
+    const { cycle = 'Cycle 2', year = 2026 } = req.body || {};
+    const targetYear = parseInt(year, 10) || 2026;
+    const { Employee } = require('../team/models');
+    const { getInvoicesCollection } = require('../config/db');
+
+    const employees = await Employee.find({ status: { $in: ['ACTIVE', 'ON_LEAVE'] } })
+      .select('employeeId name designation division branch monthlySalary annualCTC reportingTo')
+      .lean();
+
+    const invoiceQuery = { status: { $ne: 'trash' } };
+    if (cycle === 'Cycle 1') {
+      invoiceQuery.invoiceDate = { $gte: `${targetYear}-04-01`, $lte: `${targetYear}-09-30` };
+    } else if (cycle === 'Cycle 2') {
+      invoiceQuery.invoiceDate = { $gte: `${targetYear}-10-01`, $lte: `${targetYear + 1}-03-31` };
+    }
+    const invoices = await getInvoicesCollection().find(invoiceQuery).toArray();
+
+    const run = await policyVersionsService.runCycle({
+      cycle,
+      year: targetYear,
+      employees,
+      invoices,
+      createdBy: req.user?.email || 'admin',
+    });
+    res.status(201).json({ success: true, run });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/runs', requireAuth, async (req, res, next) => {
+  try {
+    const runs = await policyVersionsService.listRuns(req.query.cycleKey || null);
+    res.json({ success: true, runs });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/runs/:runId', requireAuth, async (req, res, next) => {
+  try {
+    const run = await policyVersionsService.getRun(req.params.runId);
+    res.json({ success: true, run });
   } catch (err) {
     next(err);
   }
