@@ -28,6 +28,7 @@ const settingsRoutes = require('./routes/settingsRoutes');
 const teamLookupRoutes = require('./routes/teamRoutes');
 const teamManagementRoutes = require('./team');
 const incentiveRoutes = require('./routes/incentiveRoutes');
+const quarterlyIncentiveRoutes = require('./routes/quarterlyIncentiveRoutes');
 const templateRoutes = require('./routes/templateRoutes');
 
 const app = express();
@@ -65,6 +66,7 @@ app.use('/api/imports', importRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/team', teamLookupRoutes);
 app.use('/api/incentives', incentiveRoutes);
+app.use('/api/v1/incentives/quarterly', quarterlyIncentiveRoutes);
 app.use('/api/v1/incentives', incentiveRoutes);
 app.use('/api/v1/invoicing', templateRoutes);
 app.use('/api/v1', templateRoutes);
