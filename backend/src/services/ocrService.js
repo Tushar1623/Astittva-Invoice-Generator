@@ -16,7 +16,7 @@ async function preprocessImageBuffer(buffer, variant = 'standard') {
   const meta = await img.metadata().catch(() => ({}));
   const width = meta.width || 1000;
   // Upscale small images so character height is >= ~30px for Tesseract
-  const targetWidth = width < 1800 ? Math.min(2400, Math.max(1800, Math.round(width * 2))) : null;
+  const targetWidth = width < 1600 ? Math.min(2000, Math.round(width * 1.8)) : null;
 
   let pipeline = sharp(buffer, { failOn: 'none' }).rotate();
   if (targetWidth) {
@@ -34,25 +34,43 @@ async function preprocessImageBuffer(buffer, variant = 'standard') {
   return pipeline.png().toBuffer();
 }
 
-async function createConfiguredWorker(psm = null) {
-  const worker = await createWorker('eng', 1, {
-    langPath: engData.langPath,
-    gzip: engData.gzip !== false,
-    logger: () => {},
-  });
-  const params = { preserve_interword_spaces: '1' };
-  if (psm !== null && psm !== undefined) {
-    params.tessedit_pageseg_mode = String(psm);
+let sharedWorkerPromise = null;
+
+async function getSharedWorker(psm = '6') {
+  if (!sharedWorkerPromise) {
+    sharedWorkerPromise = (async () => {
+      const worker = await createWorker('eng', 1, {
+        langPath: engData.langPath,
+        gzip: engData.gzip !== false,
+        logger: () => {},
+      });
+      await worker.setParameters({
+        preserve_interword_spaces: '1',
+        tessedit_pageseg_mode: String(psm),
+      });
+      return worker;
+    })();
   }
-  await worker.setParameters(params);
-  return worker;
+  return sharedWorkerPromise;
+}
+
+async function terminateOcrWorker() {
+  if (sharedWorkerPromise) {
+    const p = sharedWorkerPromise;
+    sharedWorkerPromise = null;
+    const worker = await p.catch(() => null);
+    if (worker) await worker.terminate().catch(() => {});
+  }
+}
+
+function countParsedFields(parsed) {
+  return ['invoiceNumber', 'invoiceDate', 'clientName', 'projectName', 'flatNumber', 'taxableAmount', 'finalTotal']
+    .filter((k) => Boolean(parsed[k])).length;
 }
 
 function scoreOcrResult(text, confidence) {
   const parsed = parseInvoiceFieldsFromText(text || '');
-  const populated = ['invoiceNumber', 'invoiceDate', 'clientName', 'projectName', 'flatNumber', 'taxableAmount', 'finalTotal']
-    .filter((k) => Boolean(parsed[k])).length;
-  return Number(confidence || 0) + populated * 4;
+  return Number(confidence || 0) + countParsedFields(parsed) * 4;
 }
 
 async function recognizeWithBestPass(worker, rawBuffer) {
@@ -67,8 +85,9 @@ async function recognizeWithBestPass(worker, rawBuffer) {
       confidence: typeof d1?.confidence === 'number' ? d1.confidence : 0,
     };
 
-    // Second pass only if confidence is low (< 75) and within time budget (< 6s elapsed)
-    if (best.confidence < 75 && Date.now() - startMs < 6000) {
+    const parsed1 = parseInvoiceFieldsFromText(best.text);
+    // Second pass only if confidence is low (< 65) or fewer than 6 core fields found, within time budget
+    if ((best.confidence < 65 || countParsedFields(parsed1) < 6) && Date.now() - startMs < 6000) {
       const threshBuf = await preprocessImageBuffer(rawBuffer, 'threshold');
       const { data: d2 } = await worker.recognize(threshBuf);
       const cand2 = {
@@ -80,7 +99,6 @@ async function recognizeWithBestPass(worker, rawBuffer) {
       }
     }
   } catch (prepErr) {
-    // Fallback to raw buffer if preprocessing fails
     const { data } = await worker.recognize(rawBuffer);
     best = {
       text: data?.text || '',
@@ -111,11 +129,10 @@ async function extractTextDetailed(buffer, mimeType) {
     }
 
     // Fallback to PDF-to-image OCR for scanned PDFs (up to 3 pages at scale 2)
-    let worker = null;
     try {
       const { pdf } = await import('pdf-to-img');
       const doc = await pdf(buffer, { scale: 2 });
-      worker = await createConfiguredWorker();
+      const worker = await getSharedWorker('6');
       const texts = [];
       const confidences = [];
       let pageCount = 0;
@@ -137,15 +154,12 @@ async function extractTextDetailed(buffer, mimeType) {
       };
     } catch (err) {
       return { text: '', method: 'pdf-ocr', confidence: 0, error: err.message };
-    } finally {
-      if (worker) await worker.terminate().catch(() => {});
     }
   }
 
   if (mimeType && mimeType.startsWith('image/')) {
-    let worker = null;
     try {
-      worker = await createConfiguredWorker();
+      const worker = await getSharedWorker('6');
       const res = await recognizeWithBestPass(worker, buffer);
       return {
         text: res.text,
@@ -155,8 +169,6 @@ async function extractTextDetailed(buffer, mimeType) {
       };
     } catch (err) {
       return { text: '', method: 'tesseract', confidence: 0, error: err.message };
-    } finally {
-      if (worker) await worker.terminate().catch(() => {});
     }
   }
 
@@ -260,8 +272,8 @@ function parseFlexibleDate(rawStr) {
 
 function cleanLineEdge(str) {
   return String(str || '')
-    .replace(/^[\s\|\[\]\(\)\-—:‘’'"`]+/, '')
-    .replace(/[\s\|\[\]\(\)\-—:‘’'"`]+$/, '')
+    .replace(/^[\s\|\[\]\(\)\-—:;‘’'"`]+/, '')
+    .replace(/[\s\|\[\]\(\)\-—:;‘’'"`]+$/, '')
     .trim();
 }
 
@@ -359,7 +371,7 @@ function parseInvoiceFieldsFromText(text) {
   }
 
   // 6. Flat / Unit Number (anchor label to start of line or after '|' so description "Unit X)" isn't matched as label)
-  const flatRaw = extractByLabel(/(?:^|\|\s*)(?:Property\s*\/\s*Unit|Flat\s*No\.?|Unit\s*No\.?|Flat|Unit)\s*[:\|]*/i, (v) => /[A-Za-z0-9]/.test(v));
+  const flatRaw = extractByLabel(/(?:^|\|\s*)(?:Property\s*\/\s*Unit|Flat\s*No\.?|Unit\s*No\.?|Flat|Unit)\s*[:\|;]*/i, (v) => /[A-Za-z0-9]/.test(v));
   if (flatRaw) {
     fields.flatNumber = flatRaw;
   } else {
@@ -416,5 +428,6 @@ module.exports = {
   calculateFileHash,
   extractTextDetailed,
   extractTextFromFile,
-  parseInvoiceFieldsFromText
+  parseInvoiceFieldsFromText,
+  terminateOcrWorker
 };

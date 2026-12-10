@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { extractTextDetailed, parseInvoiceFieldsFromText } = require('../src/services/ocrService');
+const { extractTextDetailed, parseInvoiceFieldsFromText, terminateOcrWorker } = require('../src/services/ocrService');
 
 function parseArgs(argv) {
   const args = { min: 0.8, scratch: path.join(__dirname, '.ocr-eval-scratch') };
@@ -135,6 +135,8 @@ async function main() {
   console.log(`TOTAL TIME:             ${totalDurationMs}ms (avg image: ${avgImageMs}ms)`);
   console.log(`RAW OCR TEXT WRITTEN TO: ${scratchDir}`);
   console.log('='.repeat(68));
+
+  await terminateOcrWorker();
 
   if (accuracy < opts.min) {
     console.error(`FAIL: accuracy ${(accuracy * 100).toFixed(1)}% is below --min ${(opts.min * 100).toFixed(1)}%`);
