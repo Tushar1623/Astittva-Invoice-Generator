@@ -6,9 +6,15 @@ const { DEFAULT_QUARTERLY_POLICY_CONTENT, DEFAULT_PARAMETER_STATUS } = require('
 const { calculateQuarterlyIncentive } = require('../modules/incentives/quarterly/engine');
 const { getDealEligibilityModel, computeRecognitionDate, getQuarterCycleForDate } = require('../modules/incentives/quarterly/eligibility');
 const { recordAuditLog, listAuditLogs } = require('../modules/incentives/quarterly/auditLog');
+const { createQuarterlyRunsRepo, createQuarterlyRunsService } = require('../modules/incentives/quarterly/runs');
+const { createQuarterlyPolicyVersionsRepo } = require('../modules/incentives/quarterly/policyVersions.repo');
 
 const router = express.Router();
 const policyService = createQuarterlyPolicyVersionsService();
+const runsService = createQuarterlyRunsService({
+  runsRepo: createQuarterlyRunsRepo(),
+  policyRepo: createQuarterlyPolicyVersionsRepo(),
+});
 
 function requireFinanceOrAdmin(req, res, next) {
   const role = String(req.user?.role || '').toUpperCase();
@@ -270,6 +276,114 @@ router.post('/eligibility/bulk-verify', requireAuth, requireFinanceOrAdmin, asyn
     }
 
     res.json({ success: true, updatedCount: updated.length, deals: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// --- Quarterly Runs (FR-3, FR-6, FR-7, FR-8) ---
+router.get('/runs', requireAuth, async (req, res, next) => {
+  try {
+    const runs = await runsService.listRuns(req.query.cycleKey || null);
+    res.json({ success: true, runs });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/runs/:runId', requireAuth, async (req, res, next) => {
+  try {
+    const run = await runsService.getRun(req.params.runId);
+    const role = String(req.user?.role || '').toUpperCase();
+    const empId = req.user?.employeeId || '';
+    if (role !== 'ADMIN' && role !== 'FINANCE' && role !== 'GM' && role !== 'GENERAL_MANAGER' && role !== 'MANAGER') {
+      run.results = (run.results || []).filter((r) => r.employeeId === empId);
+    }
+    res.json({ success: true, run });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/runs', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const run = await runsService.createRun({
+      ...(req.body || {}),
+      createdBy: req.user?.username || 'admin',
+    });
+    await recordAuditLog({
+      category: req.body?.correctsRunId ? 'RECALCULATION' : 'RUN',
+      action: req.body?.correctsRunId ? 'RECALCULATE_RUN' : 'CREATE_RUN',
+      entityId: run.runId,
+      actor: req.user?.username || 'admin',
+      details: { cycleKey: run.cycleKey, policyVersionId: run.policyVersionId, correctsRunId: run.correctsRunId },
+    });
+    res.status(201).json({ success: true, run });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/runs/:runId/transition', requireAuth, async (req, res, next) => {
+  try {
+    const { targetStatus } = req.body || {};
+    const run = await runsService.transitionRun({
+      runId: req.params.runId,
+      targetStatus,
+      actor: req.user?.username || 'user',
+      actorRole: req.user?.role || 'STAFF',
+    });
+    await recordAuditLog({
+      category: targetStatus === 'PAID' ? 'PAYOUT' : 'RUN',
+      action: `TRANSITION_${targetStatus}`,
+      entityId: run.runId,
+      actor: req.user?.username || 'user',
+      details: { status: run.status },
+    });
+    res.json({ success: true, run });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/runs/:runId/mark-stale', requireAuth, requireFinanceOrAdmin, async (req, res, next) => {
+  try {
+    const run = await runsService.markStale(req.params.runId, req.body?.reason || 'Input changed');
+    await recordAuditLog({
+      category: 'RUN',
+      action: 'MARK_STALE',
+      entityId: run.runId,
+      actor: req.user?.username || 'user',
+      details: { reason: run.stale?.reason },
+    });
+    res.json({ success: true, run });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/runs/:runId/export.csv', requireAuth, async (req, res, next) => {
+  try {
+    const run = await runsService.getRun(req.params.runId);
+    const header = ['Employee ID', 'Name', 'Designation', 'Deals', 'Eligible Revenue', 'Quarterly Salary', 'Status', 'Calculated', 'Payable', 'Accrued'];
+    const lines = [header.join(',')];
+    for (const r of run.results || []) {
+      lines.push([
+        r.employeeId,
+        `"${String(r.name || '').replace(/"/g, '""')}"`,
+        r.designation,
+        r.dealsCount ?? 0,
+        r.eligibleRevenue ?? 0,
+        r.quarterlySalary ?? 0,
+        r.payoutStatus || r.calcStatus,
+        r.calculatedValue ?? '',
+        r.payableAmount ?? '',
+        r.accruedAmount ?? 0,
+      ].join(','));
+    }
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${run.runId}.csv"`);
+    res.send(lines.join('\n'));
   } catch (err) {
     next(err);
   }
