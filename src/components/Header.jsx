@@ -298,6 +298,14 @@ export default function Header({
                 <TrendingUp size={15} />
                 <span>Commission &amp; CTC</span>
               </button>
+
+              <button
+                onClick={() => handleSelectTab('templates')}
+                className={`subnav-tab-btn ${activeTab === 'templates' ? 'active' : ''}`}
+              >
+                <FileText size={15} />
+                <span>Templates &amp; Items</span>
+              </button>
             </nav>
 
             <div className="header-subnav-meta">
@@ -447,6 +455,15 @@ export default function Header({
                     >
                       <TrendingUp size={16} />
                       <span>Commission &amp; CTC Analytics</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectTab('templates')}
+                      className={`mobile-nav-item ${activeTab === 'templates' ? 'active' : ''}`}
+                    >
+                      <FileText size={16} />
+                      <span>Templates &amp; Items Library</span>
                     </button>
                   </div>
                 </div>

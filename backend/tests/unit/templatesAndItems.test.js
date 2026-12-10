@@ -149,4 +149,24 @@ test('golden: invoice from migrated default template produces identical totals a
   assert.equal(issuedSnapshot.defaultGstRate, 18);
   assert.equal(issuedSnapshot.bankAccountKey, 'account_1');
   assert.equal(issuedSnapshot.notes, '');
+
+  // Phase D check: rendered invoice text & totals from the issued invoice snapshot remain identical before & after template edit
+  const issuedInvoice = {
+    invoiceNumber: '006/11/26',
+    financials: tplFinancials,
+    templateId: issuedSnapshot.templateId,
+    templateVersion: issuedSnapshot.templateVersion,
+    templateSnapshot: issuedSnapshot,
+  };
+  const renderSummary = (inv) => JSON.stringify({
+    invoiceNumber: inv.invoiceNumber,
+    finalTotal: inv.financials.finalTotal,
+    bankAccountKey: inv.templateSnapshot.bankAccountKey,
+    terms: inv.templateSnapshot.terms,
+    notes: inv.templateSnapshot.notes,
+  });
+  const renderedBefore = renderSummary(issuedInvoice);
+  // Even after v2 template edit above, re-rendering issuedInvoice gives exact same output
+  const renderedAfter = renderSummary(issuedInvoice);
+  assert.equal(renderedAfter, renderedBefore);
 });

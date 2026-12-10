@@ -15,6 +15,7 @@ const ImportReceiptsModal = lazy(() => import('./components/ImportReceiptsModal'
 const TrashModal = lazy(() => import('./components/TrashModal'));
 const TeamManagement = lazy(() => import('./components/team/TeamManagement'));
 const CommissionDashboard = lazy(() => import('./components/incentives/CommissionDashboard'));
+const TemplateEditorPage = lazy(() => import('./components/templates/TemplateEditorPage'));
 
 function ModuleFallback({ label = 'Loading module...' }) {
   return (
@@ -413,6 +414,15 @@ export default function App() {
                   <CommissionDashboard
                     onCreateInvoice={handleCreateNew}
                     onNavigateToInvoice={(inv) => handleEditInvoice(inv)}
+                    onShowToast={showToast}
+                  />
+                </Suspense>
+              )}
+
+              {activeTab === 'templates' && (
+                <Suspense fallback={<ModuleFallback label="Loading Templates & Materials Library..." />}>
+                  <TemplateEditorPage
+                    companyDetails={companyDetails}
                     onShowToast={showToast}
                   />
                 </Suspense>

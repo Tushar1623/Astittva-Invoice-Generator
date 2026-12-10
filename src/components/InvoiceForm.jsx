@@ -53,6 +53,7 @@ export default function InvoiceForm({
 
   const [previousBill, setPreviousBill] = useState(() => computePreviousBill(lastInvoice));
   const [teamEmployees, setTeamEmployees] = useState([]);
+  const [templates, setTemplates] = useState([]);
   const [fieldErrors, setFieldErrors] = useState({});
   const fieldRefs = useRef({});
 
@@ -150,6 +151,30 @@ export default function InvoiceForm({
     api.getTeamEmployees()
       .then((res) => {
         if (res?.success && Array.isArray(res.employees)) setTeamEmployees(res.employees);
+      })
+      .catch(() => {});
+
+    const token = localStorage.getItem('astittva_token') || localStorage.getItem('astittva_team_token') || '';
+    const remote = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api` : null;
+    const base = import.meta.env.DEV ? '/api' : (remote || '/api');
+    fetch(`${base}/v1/templates`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && Array.isArray(json.templates) && json.templates.length > 0) {
+          setTemplates(json.templates);
+          if (!isEditing) {
+            const def = json.templates.find((t) => t.isDefault) || json.templates[0];
+            if (def) {
+              setFormData((prev) => ({
+                ...prev,
+                templateId: String(def._id),
+                templateVersion: def.version,
+              }));
+            }
+          }
+        }
       })
       .catch(() => {});
   }, []);
@@ -658,6 +683,39 @@ export default function InvoiceForm({
                 <span className="field-error-text" role="alert">{fieldErrors.placeOfSupply}</span>
               )}
             </div>
+
+            {templates.length > 0 && (
+              <div className="form-group col-span-2">
+                <label className="form-label">Invoice Template</label>
+                <select
+                  className="form-select"
+                  value={formData.templateId || ''}
+                  onChange={(e) => {
+                    const tpl = templates.find((t) => String(t._id) === e.target.value);
+                    if (!tpl) {
+                      setFormData((p) => ({ ...p, templateId: '', templateVersion: undefined }));
+                      return;
+                    }
+                    const halfGst = Number(tpl.defaultGstRate ?? 18) / 2;
+                    setFormData((p) => ({
+                      ...p,
+                      templateId: String(tpl._id),
+                      templateVersion: tpl.version,
+                      cgstRate: halfGst,
+                      sgstRate: halfGst,
+                    }));
+                    if (tpl.bankAccountKey) handleBankAccountSelect(tpl.bankAccountKey);
+                  }}
+                >
+                  <option value="">-- Standard Default --</option>
+                  {templates.map((t) => (
+                    <option key={t._id} value={t._id}>
+                      {t.name} (v{t.version}){t.isDefault ? ' [Default]' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         </div>
 
